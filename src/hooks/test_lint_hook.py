@@ -40,6 +40,13 @@ def test_post_tool_use_skips_tilde_code_and_keeps_the_following_line_number():
     assert code == 2 and "1 STE violations" in err, (code, err)
     assert "line 4, banned_modal: should" in err, err
 
+def test_post_tool_use_ignores_dashes_in_link_targets():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "notes.md")
+        path.write_text("Read [[Release Notes - Draft]] and [the guide](docs/Setup - Linux.md) first.\n", encoding="utf-8")
+        code, out, err = run(post(str(path)))
+    assert code == 0, (code, err)
+
 def test_post_tool_use_ignores_clean_file_and_non_markdown():
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write("Run the migration. Then restart the service.\n"); path = f.name
