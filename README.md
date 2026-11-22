@@ -143,7 +143,7 @@ Does this make output STE-certified? No. Nothing does, because ASD certifies no 
 
 Will my docs sound robotic? They will sound like Airbus manuals: flat and impossible to misread. For docs that is the whole point. Keep your voice for your blog.
 
-Why not just prompt "write clearly"? "Clearly" is an opinion. "No sentence over 20 words" is a spec. Agents follow specs.
+Why not just prompt "write clearly"? "Clearly" is an opinion. "Keep every source fact and add none" is a spec. Agents follow specs.
 
 Why a 40-year-old aerospace standard? It is maintained (Issue 9, January 2025), numbered, and testable. It is also a near-perfect negative of every AI writing tell.
 
