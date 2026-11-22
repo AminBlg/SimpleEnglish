@@ -2,6 +2,38 @@
 
 Each entry names the version, the date, and the measured effect where one exists.
 
+## 3.0.0, 2026-11-22
+
+- Changed: no sentence-length limits. A sentence is split only when it is
+  hard to follow, and the split keeps its "because", "so", or "if". The
+  rules ask for varied sentence length and no stacked fragments. "may",
+  "might", "could", "probably", and "usually" stay when the facts are
+  uncertain. "should" and "would" stay banned. The idea comes from
+  petergyang/no-ai-slop (MIT).
+- Changed: a fidelity contract. Keep every fact, number, unit, negation,
+  condition, cause, and level of certainty. Add no fact, cause, actor, host,
+  or promise. Say what is missing instead of guessing. Leave a passage with
+  nothing to fix as it is. The 2.1.0 rule to name the host, the flag, or the
+  prior step is gone. The idea comes from conorbronsdon/avoid-ai-writing (MIT).
+- Changed: ground each concept before a sentence leans on it, instead of
+  defining each term. Add no definition that the source lacks. Replies use
+  no names made up during the session. The idea comes from mattpocock/skills
+  writing-shape (MIT).
+- Added: two voice samples from the SQLite documentation (public domain,
+  archived 2022-11-29 and 2022-12-31). Neither is a chat reply.
+- Changed: the PostToolUse file hook no longer reports sentence length or
+  may, might, and could. `evals/ste_lint.py` is unchanged, because it
+  recomputes the published 2.x figures.
+- Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
+  to should and would, and `evals/score_fidelity.py`.
+- Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,
+  3 runs per case, 2026-11-22. Fidelity checks passed: main 2.1.2 68 of 96,
+  no plugin 77, then 71, 79, 83, and 83 after each change in the order
+  above. The files are in `evals/results/v3-2026-11-22/`. Three runs over 13
+  document cases detect only large changes. No case covers the reply. No
+  run measured whether the text sounds more human, which is the goal of the
+  cadence change and the samples.
+
 ## 2.1.2, 2026-11-10
 
 - Changed: the reply rule. A reply is prose by default. A label line, a list,

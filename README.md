@@ -12,7 +12,7 @@
   <a href="evals/results/rebuild-2026-09-02/RESULTS.md"><img src="https://img.shields.io/badge/reply_defects-%E2%88%9295%25_measured-brightgreen?style=flat" alt="95% fewer visible reply defects, measured"></a>
   <a href="evals/results/RESULTS.md"><img src="https://img.shields.io/badge/benchmarked_on-9_Claude_models-blueviolet?style=flat" alt="9 models benchmarked"></a>
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills"></a>
-  <a href="skills/simple-english/SKILL.md"><img src="https://img.shields.io/badge/version-2.1.2-blue?style=flat" alt="version 2.1.2"></a>
+  <a href="skills/simple-english/SKILL.md"><img src="https://img.shields.io/badge/version-3.0.0-blue?style=flat" alt="version 3.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat" alt="MIT"></a>
   <a href="https://github.com/AminBlg/SimpleEnglish/stargazers"><img src="https://img.shields.io/github/stars/AminBlg/SimpleEnglish?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
 </p>
@@ -108,7 +108,7 @@ The linter history: 81.3% fewer linter violations across 9 Claude models (144 ge
 
 ## The rules
 
-Two registers in [`SKILL.md`](skills/simple-english/SKILL.md), about 1,700 tokens. The 53 numbered rules of Issue 9 live in [`rule-catalog.md`](skills/simple-english/references/rule-catalog.md) for check mode and Strict mode.
+Two registers in [`SKILL.md`](skills/simple-english/SKILL.md). The 53 numbered rules of Issue 9 live in [`rule-catalog.md`](skills/simple-english/references/rule-catalog.md) for check mode and Strict mode.
 
 The reply, every chat answer:
 
@@ -117,21 +117,23 @@ The reply, every chat answer:
 | Prose by default: a list or a table only for content of that shape, no bold | The wall of formatting around a one-line answer |
 | First sentence answers | The preamble |
 | No em-dashes | The spliced half-thought |
-| Define a concept term in a few words | Jargon the reader has to look up |
+| Ground each new term or identifier in a few words, use no names made up in the session | Jargon and private labels the reader has to look up |
 | No contractions, openers, or closers | "Great question!" and "Hope this helps!" |
 
 The document: docs, READMEs, runbooks, error messages, release notes:
 
 | Rule | What it kills |
 |---|---|
-| Max 20 words per instruction, 25 per description | The run-on sentence |
+| Split a sentence only when it is hard to follow, keep its "because" or "so", no stacked fragments | The run-on sentence and the choppy one |
 | Condition before command | Trailing "...if the flag is set" that readers execute too late |
 | Simple tenses, active voice | "has been updated", ", making it easy to..." |
-| No should/would/may/might | Hedging. `can`, `will`, `must` survive |
+| No should/would. "may", "probably", "usually" stay when the facts are uncertain | Vague duty, without erasing real uncertainty |
 | One word = one meaning, whole document | check/verify/confirm/validate roulette |
 | Keep articles, keep "that" | Telegraph style. STE is short, not terse |
 | No bold lead-ins, no heading over two sentences | Decoration that hides the fact |
 | State the fact, not its importance | "crucial", "robust", "not just X, it is Y" |
+| Keep every source fact, cause, and level of certainty, and add none | Invented hosts, defaults, definitions, and promises |
+| Write in the voice of two human samples (SQLite docs, public domain) | Prose that reads like a rule list |
 
 Two modes. Plain, the default, is all of the above. Strict adds the STE dictionary discipline from [`strict-vocabulary.md`](skills/simple-english/references/strict-vocabulary.md) when you name STE, ASD-STE100, or compliance. The reply stays Plain in every mode.
 
