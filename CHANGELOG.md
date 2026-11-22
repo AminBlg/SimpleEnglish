@@ -24,11 +24,18 @@ Each entry names the version, the date, and the measured effect where one exists
 - Changed: the PostToolUse file hook no longer reports sentence length or
   may, might, and could. `evals/ste_lint.py` is unchanged, because it
   recomputes the published 2.x figures.
+- Changed: contractions are banned only in strict mode, ported from PR #43
+  by Jeffrey Girard. The 11 no-contractions eval graders are removed.
+- Fixed, from contributor PRs: the linter skips `~~~` code blocks (#57), the
+  hooks decode their JSON input as UTF-8 bytes, which stops false em-dash
+  reports on Windows (#52, fixes #51), the linter skips dashes in link
+  targets (#44, applied without its Co-Authored-By trailer), and the linter
+  skips sentences in a non-Latin script (#42, part of #41).
 - Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
   to should and would, and `evals/score_fidelity.py`.
 - Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,
   3 runs per case, 2026-11-22. Fidelity checks passed: main 2.1.2 68 of 96,
-  no plugin 77, then 71, 79, 83, and 83 after each change in the order
+  no plugin 77, then 71, 79, 83, 83, and 81 after each change in the order
   above. The files are in `evals/results/v3-2026-11-22/`. Three runs over 13
   document cases detect only large changes. No case covers the reply. No
   run measured whether the text sounds more human, which is the goal of the
