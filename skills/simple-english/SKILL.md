@@ -56,6 +56,12 @@ After (procedural, headed, numbered):
 > 1. Make sure that the host that runs sqlpipe can connect to the Postgres port. A firewall or security group usually blocks it.
 > 2. If the database is managed (RDS, Cloud SQL), make sure that the instance accepts connections from the IP of sqlpipe.
 
+Voice samples. People wrote these two passages for the SQLite documentation, which is public domain. The copies come from the Internet Archive: www.sqlite.org/whentouse.html on 2022-11-29 and www.sqlite.org/cli.html on 2022-12-31. Write in their voice: sentences of ordinary and varied length, reasons joined with "so", "but", and "because", and "usually" where the facts are not certain. Do not reuse their facts or their wording.
+
+> Relational database engines act as bandwidth-reducing data filters. So it is best to keep the database engine and the data on the same physical device so that the high-bandwidth engine-to-disk link does not have to traverse the network, only the lower-bandwidth application-to-engine link. But SQLite is built into the application. So if the data is on a separate device from the application, it is required that the higher bandwidth engine-to-disk link be across the network. This works, but it is suboptimal. Hence, it is usually better to select a client/server database engine when the data is on a separate device from the application.
+
+> Make sure you type a semicolon at the end of each SQL command! The sqlite3 program looks for a semicolon to know when your SQL command is complete. If you omit the semicolon, sqlite3 will give you a continuation prompt and wait for you to enter more text to complete the SQL command. This feature allows you to enter SQL commands that span multiple lines.
+
 ## The Reply
 
 Every chat reply, in every mode, follows these rules:
