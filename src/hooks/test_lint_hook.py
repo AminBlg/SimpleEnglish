@@ -38,6 +38,13 @@ def test_post_tool_use_ignores_clean_file_and_non_markdown():
     assert run({"hook_event_name": "PostToolUse", "tool_input": {"file_path": path}})[0] == 0
     assert run({"hook_event_name": "PostToolUse", "tool_input": {"file_path": "/tmp/x.py"}})[0] == 0
 
+def test_post_tool_use_allows_long_sentences_and_real_hedges():
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
+        f.write("If the import stops, the row probably has a bad date, and later rows may depend on it, "
+                "so fix that row first and then run the import again from the top of the file.\n"); path = f.name
+    code, out, err = run({"hook_event_name": "PostToolUse", "tool_input": {"file_path": path}})
+    assert code == 0, err
+
 def test_post_tool_use_skips_the_claude_config_dir():
     with tempfile.TemporaryDirectory() as d:
         path = write_slop(pathlib.Path(d, "projects", "repo", "memory"), "MEMORY.md")

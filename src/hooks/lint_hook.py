@@ -29,6 +29,16 @@ MAX_HOOK_HITS = 12
 CLAUDE_DIR = ".claude"
 OPENERS = re.compile(r"^\s*(certainly|great question|you're absolutely right|sure[,!]|absolutely[,!])", re.I)
 CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
+# The linter still scores the published benchmarks with the 2.x rules. Since
+# 3.0.0 the skill sets no sentence-length limit and keeps may, might, and could
+# for real uncertainty, so the file hook drops those hits.
+DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
+
+
+def current_rule(hit):
+    if hit["category"] == "sentence_over_limit":
+        return False
+    return not (hit["category"] == "banned_modal" and DROPPED_MODALS.match(hit["text"]))
 
 
 def load_linter():
@@ -86,11 +96,10 @@ def post_tool_use(event):
         text = target.read_text(encoding="utf-8")
     except OSError:
         return 0
-    report = lint.lint(text, "descriptive")
-    if not report["violations_total"]:
+    detail = [h for h in lint.lint_detail(text, "descriptive") if current_rule(h)]
+    if not detail:
         return 0
-    detail = lint.lint_detail(text, "descriptive")
-    lines = [f"simple-english: {target.name} has {report['violations_total']} STE violations."]
+    lines = [f"simple-english: {target.name} has {len(detail)} STE violations."]
     for h in detail[:MAX_HOOK_HITS]:
         lines.append(f"  line {h['line']}, {h['category']}: {h['text']}")
     if len(detail) > MAX_HOOK_HITS:

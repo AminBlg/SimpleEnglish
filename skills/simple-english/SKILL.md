@@ -2,7 +2,7 @@
 name: simple-english
 description: |
   Write or rewrite text in plain, layman-readable English in the spirit of
-  ASD-STE100 Simplified Technical English: short sentences, active voice,
+  ASD-STE100 Simplified Technical English: complete sentences, active voice,
   simple tenses, one word one meaning, condition before command, every
   technical term defined at first use, no AI slop. Default mode is Plain.
   Strict mode applies full STE vocabulary compliance when the user names
@@ -28,12 +28,12 @@ Write plain English that a smart reader outside your field understands on one re
 
 When asked to write or rewrite documentation, apply these rules to the prose:
 
-1. Classify each passage. Procedural text tells the reader what to do: imperative mood, 20 words per sentence, one instruction per sentence. Descriptive text explains: simple tenses, 25 words per sentence, one topic per paragraph, six sentences per paragraph at most.
+1. Classify each passage. Procedural text tells the reader what to do: imperative mood, one instruction per sentence. Descriptive text explains: simple tenses, one topic per paragraph. Split a sentence only when it is hard to follow, and keep its "because", "so", or "if" when you split it. Vary sentence length as ordinary prose does, and do not stack short fragments.
 2. Never touch code, identifiers, commands, flags, file paths, quoted errors, product names, or facts. When the source gives no number or cause, keep the general statement.
 3. Condition before command, with a comma: "If the build fails, read the log."
 4. Use simple tenses and active voice. No present perfect ("has completed" → "completed"). No "-ing" verb after a comma (", making it easy" → new sentence). Name the actor: "You run the migration."
-5. Modals: can, will, must. Never should, would, may, might, could. A required "should" becomes "must". An optional one is deleted.
-6. Use complete grammar. No contractions, keep articles, keep "that". Write short sentences, not telegraph style.
+5. Modals: can, will, must. Never should or would. A required "should" becomes "must". An optional one is deleted. Keep "may", "might", "could", "probably", or "usually" when the source or the facts are uncertain.
+6. Use complete grammar. No contractions, keep articles, keep "that". Write complete sentences, not telegraph style.
 7. No semicolons and no em-dashes. Write two sentences, or name the relation.
 8. One word, one meaning, for the whole document. Use `make sure that` for check, verify, confirm, validate, ensure. Use `configuration` for config, settings, options. Break noun chains over three words with a preposition ("the timeout value for the connection pool").
 9. Give the reader each term and each fact before the step that needs it. Define a concept term at its first use, under ten words, one per sentence. Do not define product names, standard names (Postgres, S3, HTTP), or the tool the document is about. Also name the host, the flag, or the prior step that a command depends on. "Restart the service" becomes "Restart the `sync` service on the host that runs the job."
@@ -73,7 +73,7 @@ After: The pods restarted and the queue lost its leader for a short time. It rec
 ## Self-Check Before You Deliver
 
 1. Reply: search for `—` and `**`. Remove each one. For each `#` and each line that starts with `-`, make sure that the content has that shape.
-2. Document: count the words in your three longest sentences. Over 20 or 25, split. Search for `'`, `has been`, `should`, `may`, `;`, `—`, `, making`, `**`, `check`, `verify`, `config`, and any heading that covers fewer than three sentences. Fix each hit. Read each step: does it name a host, a flag, or a prior step the reader must already have? If not, add it or point to it.
+2. Document: read your three shortest sentences. If one is a fragment or lost a reason, join it to its neighbor. Search for `'`, `has been`, `should`, `;`, `—`, `, making`, `**`, `check`, `verify`, `config`, and any heading that covers fewer than three sentences. Fix each hit. Read each step: does it name a host, a flag, or a prior step the reader must already have? If not, add it or point to it.
 
 ## Modes
 
