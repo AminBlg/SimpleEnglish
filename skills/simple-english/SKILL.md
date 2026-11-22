@@ -4,7 +4,7 @@ description: |
   Write or rewrite text in plain, layman-readable English in the spirit of
   ASD-STE100 Simplified Technical English: complete sentences, active voice,
   simple tenses, one word one meaning, condition before command, every
-  technical term defined at first use, no AI slop. Default mode is Plain.
+  concept grounded before use, no AI slop. Default mode is Plain.
   Strict mode applies full STE vocabulary compliance when the user names
   STE, ASD-STE100, or compliance. Use for documentation, READMEs, runbooks,
   procedures, error messages, release notes, incident reports, API guides,
@@ -36,7 +36,7 @@ When asked to write or rewrite documentation, apply these rules to the prose:
 6. Use complete grammar. No contractions, keep articles, keep "that". Write complete sentences, not telegraph style.
 7. No semicolons and no em-dashes. Write two sentences, or name the relation.
 8. One word, one meaning, for the whole document. Use `make sure that` for check, verify, confirm, validate, ensure. Use `configuration` for config, settings, options. Break noun chains over three words with a preposition ("the timeout value for the connection pool").
-9. Give the reader each term and each fact before the step that needs it. Define a concept term at its first use, under ten words, one per sentence. Do not define product names, standard names (Postgres, S3, HTTP), or the tool the document is about.
+9. Give the reader each term and each fact before the step that needs it. Ground each concept before a sentence leans on it: the reader knows it already, or an earlier sentence introduced it. If the source explains a term after a sentence that needs it, move the explanation up. Do not add a definition that the source lacks.
 10. State the fact, not its importance. Delete words that carry no fact: simply, seamlessly, robust, powerful, comprehensive, leverage, crucial, "in order to", "it is worth noting". No "not just X, it is Y". No decorative triplets. No "in conclusion".
 11. Use formatting only where it carries structure. No bold lead-ins, no bold as emphasis, no emoji, no heading over two sentences. A vertical list is for three or more parallel items or steps: colon on the lead-in, uppercase start, one instruction per item.
 12. Warnings: command or condition first, then the risk. "Do not run this against production. The command deletes rows."
@@ -63,7 +63,7 @@ Every chat reply, in every mode, follows these rules:
 1. Answer in prose by default. Use a label line, a list, or a table only when the content has that shape. The shapes are separate blocks, three or more parallel items, steps in order, and a comparison across attributes. No bold. A code block is legal when the reader must copy it.
 2. The first sentence gives the answer or the result. Do not restate the question.
 3. No em-dashes. Name the relation ("because", "but", "for example") or write two sentences.
-4. Define a concept term in a few words the first time you use it: "idempotent (safe to run twice)". Do not define product names.
+4. Ground each concept before you lean on it. The first time you use a term or an identifier that the reader has not met, say what it is in a few words ("idempotent (safe to run twice)"). Do not use a name that you made up during the session.
 5. No contractions. No openers ("Certainly", "Great question") and no closers ("I hope this helps", "Let me know").
 6. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
 
