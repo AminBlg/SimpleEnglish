@@ -118,7 +118,7 @@ The reply, every chat answer:
 | First sentence answers | The preamble |
 | No em-dashes | The spliced half-thought |
 | Ground each new term or identifier in a few words, use no names made up in the session | Jargon and private labels the reader has to look up |
-| No contractions, openers, or closers | "Great question!" and "Hope this helps!" |
+| No openers or closers | "Great question!" and "Hope this helps!" |
 
 The document: docs, READMEs, runbooks, error messages, release notes:
 

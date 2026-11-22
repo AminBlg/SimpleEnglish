@@ -31,12 +31,13 @@ OPENERS = re.compile(r"^\s*(certainly|great question|you're absolutely right|sur
 CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
 # The linter still scores the published benchmarks with the 2.x rules. Since
 # 3.0.0 the skill sets no sentence-length limit and keeps may, might, and could
-# for real uncertainty, so the file hook drops those hits.
+# for real uncertainty, so the file hook drops those hits. Contractions are
+# banned only in strict mode since 3.0.0, so the hook drops those hits too.
 DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
 
 
 def current_rule(hit):
-    if hit["category"] == "sentence_over_limit":
+    if hit["category"] in ("sentence_over_limit", "contraction"):
         return False
     return not (hit["category"] == "banned_modal" and DROPPED_MODALS.match(hit["text"]))
 

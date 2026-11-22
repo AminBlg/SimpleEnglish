@@ -71,6 +71,15 @@ def test_post_tool_use_skips_korean_sentences_and_lints_english_lines():
         code, out, err = run(post(str(path)))
     assert code == 2 and "has 1 STE violations" in err and "line 7, banned_modal: should" in err, (code, err)
 
+def test_post_tool_use_leaves_contractions_to_strict_mode():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "notes.md")
+        path.write_text("Run the migration. It's safe to run twice.\n", encoding="utf-8")
+        assert run(post(str(path)))[0] == 0
+        path.write_text("It's done. You should check the log.\n", encoding="utf-8")
+        code, out, err = run(post(str(path)))
+    assert code == 2 and "banned_modal: should" in err and "contraction" not in err, (code, err)
+
 def test_post_tool_use_skips_the_claude_config_dir():
     with tempfile.TemporaryDirectory() as d:
         path = write_slop(pathlib.Path(d, "projects", "repo", "memory"), "MEMORY.md")

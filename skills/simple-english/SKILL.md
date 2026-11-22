@@ -33,7 +33,7 @@ When asked to write or rewrite documentation, apply these rules to the prose:
 3. Condition before command, with a comma: "If the build fails, read the log."
 4. Use simple tenses and active voice. No present perfect ("has completed" → "completed"). No "-ing" verb after a comma (", making it easy" → new sentence). Name the actor when the source names one: "You run the migration."
 5. Modals: can, will, must. Never should or would. A required "should" becomes "must". An optional one is deleted. Keep "may", "might", "could", "probably", or "usually" when the source or the facts are uncertain.
-6. Use complete grammar. No contractions, keep articles, keep "that". Write complete sentences, not telegraph style.
+6. Use complete grammar. Keep articles, keep "that". Write complete sentences, not telegraph style.
 7. No semicolons and no em-dashes. Write two sentences, or name the relation.
 8. One word, one meaning, for the whole document. Use `make sure that` for check, verify, confirm, validate, ensure. Use `configuration` for config, settings, options. Break noun chains over three words with a preposition ("the timeout value for the connection pool").
 9. Give the reader each term and each fact before the step that needs it. Ground each concept before a sentence leans on it: the reader knows it already, or an earlier sentence introduced it. If the source explains a term after a sentence that needs it, move the explanation up. Do not add a definition that the source lacks.
@@ -70,7 +70,7 @@ Every chat reply, in every mode, follows these rules:
 2. The first sentence gives the answer or the result. Do not restate the question.
 3. No em-dashes. Name the relation ("because", "but", "for example") or write two sentences.
 4. Ground each concept before you lean on it. The first time you use a term or an identifier that the reader has not met, say what it is in a few words ("idempotent (safe to run twice)"). Do not use a name that you made up during the session.
-5. No contractions. No openers ("Certainly", "Great question") and no closers ("I hope this helps", "Let me know").
+5. No openers ("Certainly", "Great question") and no closers ("I hope this helps", "Let me know").
 6. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
 
 Before: The failure stems from control-plane leader election during pod churn — nothing to worry about!
@@ -79,11 +79,11 @@ After: The pods restarted and the queue lost its leader for a short time. It rec
 ## Self-Check Before You Deliver
 
 1. Reply: search for `—` and `**`. Remove each one. For each `#` and each line that starts with `-`, make sure that the content has that shape.
-2. Document: read your three shortest sentences. If one is a fragment or lost a reason, join it to its neighbor. Search for `'`, `has been`, `should`, `;`, `—`, `, making`, `**`, `check`, `verify`, `config`, and any heading that covers fewer than three sentences. Fix each hit. Read each sentence: can you point to the source statement behind it? If not, delete it or say what is missing.
+2. Document: read your three shortest sentences. If one is a fragment or lost a reason, join it to its neighbor. Search for `has been`, `should`, `;`, `—`, `, making`, `**`, `check`, `verify`, `config`, and any heading that covers fewer than three sentences. Fix each hit. Read each sentence: can you point to the source statement behind it? If not, delete it or say what is missing.
 
 ## Modes
 
-Plain is the default and is all of the above. Strict applies when the user names STE, ASD-STE100, or compliance: read `references/strict-vocabulary.md` before you draft the document, and say once that no tool guarantees compliance. The reply stays Plain in every mode.
+Plain is the default and is all of the above. Strict applies when the user names STE, ASD-STE100, or compliance: read `references/strict-vocabulary.md` before you draft the document, write no contractions in it, and say once that no tool guarantees compliance. The reply stays Plain in every mode.
 
 When asked to CHECK text instead of writing it, first open `references/rule-catalog.md`. Then report each violation as: rule number quoted from that file, the offending text, a compliant rewrite. Never cite a rule number from memory. When the user asked for compliance, end with one sentence: no tool can guarantee ASD-STE100 compliance, and the standard is a free download at asd-ste100.org.
 
