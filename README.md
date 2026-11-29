@@ -81,6 +81,15 @@ Left is real, unedited Claude output. Right is the same model with the skill loa
 
 More rewrites in [`examples/before-after.md`](examples/before-after.md): READMEs, runbooks, incident reports, error messages, release notes.
 
+## Levels
+
+The skill has three levels. Lite is the default and is the rule set below. For a document, you can ask for more work:
+
+- `/simple-english full` gets human-written samples of the type of text that you asked for, such as a README, release notes, or a postmortem. The samples come from pages dated before 2022-11-30 and stay on your machine. Scripts then compare the sentence lengths of the draft with the samples, and list the facts that a rewrite lost or added. It needs Python 3 and a network connection for the first sample of each type.
+- `/simple-english ultra` also tests the draft on fresh agents that know nothing of your session, and repairs only the sentences that they could not follow. It costs about three extra agent calls for each document, and it needs a tool that can start agents.
+
+In the tests of 2026-11-29, the full level kept as many facts as the default within one point, and no test measured whether it reads better. The CHANGELOG lists the figures and the known gaps.
+
 ## Benchmarks
 
 Every number below is recomputed from the committed raw files by `python3 evals/check_numbers.py`, which CI runs on every push. All Claude runs: `claude-sonnet-4-6`, low effort, no settings loaded. Judges are Claude models on Claude text, so family bias is possible.
