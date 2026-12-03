@@ -29,6 +29,17 @@ MAX_HOOK_HITS = 12
 CLAUDE_DIR = ".claude"
 OPENERS = re.compile(r"^\s*(certainly|great question|you're absolutely right|sure[,!]|absolutely[,!])", re.I)
 CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
+# The linter still scores the published benchmarks with the 2.x rules. Since
+# 3.0.0 the skill sets no sentence-length limit and keeps may, might, and could
+# for real uncertainty, so the file hook drops those hits. Contractions are
+# banned only in strict mode since 3.0.0, so the hook drops those hits too.
+DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
+
+
+def current_rule(hit):
+    if hit["category"] in ("sentence_over_limit", "contraction"):
+        return False
+    return not (hit["category"] == "banned_modal" and DROPPED_MODALS.match(hit["text"]))
 
 
 def load_linter():
@@ -37,11 +48,6 @@ def load_linter():
         return ste_lint
     except Exception:  # noqa: BLE001
         return None
-
-
-def strip_code(text):
-    text = re.sub(r"```.*?```", " ", text, flags=re.S)
-    return re.sub(r"`[^`]*`", " ", text)
 
 
 def absolute(path, cwd=None):
@@ -86,11 +92,10 @@ def post_tool_use(event):
         text = target.read_text(encoding="utf-8")
     except OSError:
         return 0
-    report = lint.lint(text, "descriptive")
-    if not report["violations_total"]:
+    detail = [h for h in lint.lint_detail(text, "descriptive") if current_rule(h)]
+    if not detail:
         return 0
-    detail = lint.lint_detail(text, "descriptive")
-    lines = [f"simple-english: {target.name} has {report['violations_total']} STE violations."]
+    lines = [f"simple-english: {target.name} has {len(detail)} STE violations."]
     for h in detail[:MAX_HOOK_HITS]:
         lines.append(f"  line {h['line']}, {h['category']}: {h['text']}")
     if len(detail) > MAX_HOOK_HITS:
@@ -109,7 +114,8 @@ def stop(event):
         for key, label in (("em_dash", "em-dash"), ("bold_spans", "bold span")):
             if c[key]:
                 problems.append(f"{c[key]} {label}(s)")
-        slop = lint.lint(strip_code(reply), "descriptive")["violations"].get("slop_word", 0)
+        prose = re.sub(r"`[^`]*`", " ", lint.strip_fenced_code(reply))
+        slop = lint.lint(prose, "descriptive")["violations"].get("slop_word", 0)
         if slop:
             problems.append(f"{slop} slop word(s)")
     if OPENERS.search(reply):
@@ -123,7 +129,8 @@ def stop(event):
 
 def main():
     try:
-        event = json.load(sys.stdin)
+        # Read the event bytes independently of the pipe's locale encoding.
+        event = json.load(sys.stdin.buffer)
     except Exception:  # noqa: BLE001
         return 0
     try:

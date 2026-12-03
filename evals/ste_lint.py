@@ -12,6 +12,10 @@ sentence bounds in unusual markdown. Numbers from this tool are comparable
 between two texts run through the same version; they are not a compliance
 verdict. No tool can guarantee STE compliance.
 
+The rules are for English. A sentence whose words are mostly in another
+script, such as Korean or Chinese, is skipped and counted in
+skipped_sentences.
+
 Usage:
   python3 ste_lint.py --type procedural file.md
   cat text.md | python3 ste_lint.py --type descriptive -
@@ -21,6 +25,7 @@ import json
 import pathlib
 import re
 import sys
+import unicodedata
 from collections import Counter
 
 BANNED_MODALS = re.compile(r"\b(should|would|may|might|could)\b", re.I)
@@ -63,16 +68,69 @@ ROTATION_SETS = [
     ("config-settings", re.compile(r"\b(config|configuration|settings)\b", re.I)),
 ]
 LIMITS = {"procedural": 20, "descriptive": 25}
+FENCED_CODE = re.compile(
+    r"```.*?```"
+    r"|^ {0,3}(?P<tilde>~{3,})(?!~)[^\r\n]*(?:\r?\n|\Z)"
+    r".*?(?:^ {0,3}(?P=tilde)~*[ \t]*(?=\r?$)|\Z)",
+    re.M | re.S,
+)
+
+
+def strip_fenced_code(text: str) -> str:
+    """Remove fenced code and keep the line breaks in tilde blocks."""
+    def replace(match: re.Match[str]) -> str:
+        if match["tilde"] is not None:
+            return re.sub(r"[^\r\n]+", "", match[0])
+        return " "
+
+    return FENCED_CODE.sub(replace, text)
+
+
+def strip_links(text):
+    """A link target is a file name or a path, so it is exempt like code. The link text is still linted."""
+    text = re.sub(r"!?\[\[[^\]\n]+\]\]", " LINK ", text)  # Obsidian wiki link or embed
+    return re.sub(r"(!?\[[^\]\n]*\])\([^)\n]+\)", r"\1", text)  # Markdown link: keep the text
 
 
 def strip_code(text):
-    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = strip_fenced_code(text)
     text = re.sub(r"`[^`\n]+`", " CODESPAN ", text)  # one word per Rule 8.6
     text = re.sub(r"^#+\s.*$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
+    text = strip_links(text)
     text = re.sub(r"https?://\S+", " URL ", text)
     text = re.sub(r"^\s*\|[\s:|-]+\|\s*$", " ", text, flags=re.M)  # table separator rows
     text = re.sub(r"^\s*\|(.*)\|\s*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
     return text
+
+
+# Sentence bounds for the script check: the split of sentences() without the
+# colon, plus the CJK full stops, which take no space after them. A colon often
+# ends a label such as "- 2026-09-15 — #12:", which has no letters to judge.
+SEGMENT_BREAK = re.compile(r"(\n|(?<=[.!?])[ \t]+|(?<=[。！？]))")
+PLACEHOLDER = re.compile(r"\b(CODESPAN|URL)\b")
+
+
+def is_latin_word(word):
+    return all("LATIN" in unicodedata.name(c, "") for c in word if c.isalpha())
+
+
+def skip_non_latin(body):
+    """Blank each sentence whose words are mostly not in the Latin script.
+
+    A word with any letter from another script counts as non-Latin, so a
+    Korean particle on an English term (`range를`) marks the word as Korean.
+    The blank is spaces of the same length, so offsets and line numbers stay
+    the same. Returns the new body and the count of skipped sentences.
+    """
+    parts = SEGMENT_BREAK.split(body)
+    skipped = 0
+    for i in range(0, len(parts), 2):
+        words = [w for w in PLACEHOLDER.sub(" ", parts[i]).split() if any(c.isalpha() for c in w)]
+        other = sum(1 for w in words if not is_latin_word(w))
+        if other > len(words) - other:
+            parts[i] = " " * len(parts[i])
+            skipped += 1
+    return "".join(parts), skipped
 
 
 def sentences(text):
@@ -86,14 +144,15 @@ def lint_detail(text, text_type):
     """Every hit lint() counts, with its matched text and line number.
 
     strip_code() keeps every original newline (it blanks or rewrites text in
-    place, never deletes a line), so a line number counted in the stripped
-    body is the same line number in the caller's original text. Locating a
+    place, never deletes a line), and skip_non_latin() blanks in place too,
+    so a line number counted in the stripped body is the same line number in
+    the caller's original text. Locating a
     whole sentence uses its start offset in body, found once per sentence
     with str.find(), which is safe here because sentences() never returns
     the same sentence text twice for two different source positions in a
     single lint pass (each split fragment keeps its surrounding words).
     """
-    body = strip_code(text)
+    body = skip_non_latin(strip_code(text))[0]
     limit = LIMITS[text_type]
     hits = []
 
@@ -152,7 +211,7 @@ def lint_detail(text, text_type):
 
 
 def lint(text, text_type):
-    body = strip_code(text)
+    body, skipped = skip_non_latin(strip_code(text))
     sents = sentences(body)
     limit = LIMITS[text_type]
     counts = {}
@@ -189,6 +248,7 @@ def lint(text, text_type):
         "type": text_type,
         "words": words,
         "sentences": len(sents),
+        "skipped_sentences": skipped,
         "mean_sentence_words": round(sum(lengths) / max(1, len(lengths)), 1),
         "longest_sentence_words": max(lengths, default=0),
         "violations": counts,
@@ -245,6 +305,31 @@ Remove the panel:
    -   Loosen the four bolts.
 """
 
+# A dash inside a link target is part of a file name. Only the last line has a dash in prose.
+LINK_FIXTURE = """Read [[Release Notes - Draft]] first.
+Embed ![[Diagram - Shape.png]] here.
+Open [the guide](docs/Setup - Linux.md) next.
+The [notes - draft](notes.md) link fails.
+"""
+
+# The reproduction from issue #41: three hits, all on Korean sentences.
+KOREAN_FIXTURE = """# 백업 점검
+
+백업 작업은 매일 새벽에 돌고, 결과는 저장소의 점검 기록과 운영 문서에 함께 남으며, 실패하면 다음 날 아침에 담당자가 원인을 확인하고 다시 실행하는 절차를 따른다 — 이 절차는 지난달에 정했다.
+
+복구 시험은 한 달에 한 번 한다; 결과는 같은 기록에 남긴다.
+"""
+
+# Line 1: a Korean sentence around English terms is skipped; the English one is not.
+# Line 2: one Korean word does not make an English sentence Korean.
+# Line 3: two Chinese sentences with no spaces after the full stops.
+# Line 4: a label with no letters before the colon belongs to its Korean sentence.
+MIXED_SCRIPT_FIXTURE = """`fs.cp`는 copy_file_range를 먼저 부른다; 그다음 결과를 본다. You should restart it.
+Restart the 백업 service; then read the log.
+这是一个没有空格的很长的中文句子，规则不适用于它。下一句也是中文。
+- 2026-09-15 — #12: upstream 병합 충돌을 해결했다.
+"""
+
 
 BOLD = re.compile(r"\*\*[^*\n]+\*\*")
 HEADER = re.compile(r"^#{1,6}\s", re.M)
@@ -258,8 +343,9 @@ def reader_check(text):
     limit: the reply register sets no sentence cap, so it is not part of `visible_total`.
     """
     text = text.replace("\r\n", "\n")
-    prose = re.sub(r"```.*?```", " ", text, flags=re.S)
+    prose = strip_fenced_code(text)
     prose = re.sub(r"`[^`\n]+`", " CODESPAN ", prose)
+    prose = strip_links(prose)
     prose_no_md = re.sub(r"^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)", "", prose, flags=re.M)
     prose_no_md = re.sub(r"^\s*[\s:|-]+$", "", prose_no_md, flags=re.M)  # table separator rows
     sents = [p for p in re.split(r"(?<=[.!?])[\"')\]]*\s+|\n+", prose_no_md) if len(p.strip().split()) >= 2]
@@ -302,6 +388,8 @@ def self_test():
     assert clean["violations_total"] == 0, clean
     assert lint("We delve into the landscape.", "descriptive")["violations"]["slop_word"] == 2
     assert dashes["violations"]["em_dash"] == 3, dashes
+    assert lint(LINK_FIXTURE, "procedural")["violations"]["em_dash"] == 1, lint(LINK_FIXTURE, "procedural")
+    assert reader_check(LINK_FIXTURE)["counts"]["em_dash"] == 1, reader_check(LINK_FIXTURE)
     r = reader_check(REPLY_FIXTURE)["counts"]
     assert (r["sentences"], r["em_dash"], r["bold_spans"], r["headers"], r["bullets"]) == (5, 1, 1, 1, 2), r
     assert reader_check("Yes. It is bad because lag grows. Scale now.")["visible_total"] == 0
@@ -328,6 +416,25 @@ def self_test():
     assert all(h["line"] >= 1 and h["text"] for h in detail), detail
     detail_counts = Counter(h["category"] for h in detail)
     assert detail_counts == {k: v for k, v in slop["violations"].items() if v}, (detail_counts, slop["violations"])
+    tilde = "~~~sh\r\nshould; utilize\r\n~~~~\r\nYou should restart.\r\n"
+    assert lint(tilde, "descriptive")["violations_total"] == 1
+    assert lint_detail(tilde, "descriptive") == [
+        {"category": "banned_modal", "text": "should", "line": 4},
+    ]
+    assert lint("~~~~sh\n~~~\nshould; utilize\n~~~~\n", "descriptive")["violations_total"] == 0
+    assert lint("~~~sh\nshould; utilize", "descriptive")["violations_total"] == 0
+    assert lint("~~~md\n```sh\nshould; utilize\n```\n~~~\n", "descriptive")["violations_total"] == 0
+    assert lint("```md\n~~~sh\nshould; utilize\n```\n", "descriptive")["violations_total"] == 0
+    assert reader_check("~~~md\n**bold** — hidden\n~~~\nPlain reply.")["visible_total"] == 0
+    # Sentences in another script are skipped. English results do not change.
+    assert slop["skipped_sentences"] == 0 and clean["skipped_sentences"] == 0, (slop, clean)
+    korean = lint(KOREAN_FIXTURE, "descriptive")
+    assert korean["violations_total"] == 0 and korean["skipped_sentences"] == 2, korean
+    mixed = lint(MIXED_SCRIPT_FIXTURE, "descriptive")
+    assert mixed["skipped_sentences"] == 4, mixed
+    assert {k: v for k, v in mixed["violations"].items() if v} == {"banned_modal": 1, "semicolon": 1}, mixed
+    mixed_detail = [(h["category"], h["line"]) for h in lint_detail(MIXED_SCRIPT_FIXTURE, "descriptive")]
+    assert mixed_detail == [("banned_modal", 1), ("semicolon", 2)], mixed_detail
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")
 
 
