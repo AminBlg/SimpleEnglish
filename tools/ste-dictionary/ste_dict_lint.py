@@ -114,7 +114,7 @@ def forms(word):
 TECHNICAL_NOUNS = {
     "run", "runs", "file", "files", "port", "ports", "request", "requests",
     "stage", "stages", "process", "processes", "transfer", "log", "logs",
-    "backup", "settings", "load", "progress", "design", "key", "list", "form",
+    "backup", "settings", "load", "progress", "design", "key", "keys", "list", "form",
     "record", "records", "table", "tables",
 }
 
