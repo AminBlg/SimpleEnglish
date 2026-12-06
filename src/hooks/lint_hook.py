@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Advisory writing checks for Claude Code hooks. Never blocks.
 
-PostToolUse (Write|Edit on a .md file): lint the file with evals/ste_lint.py
-and, when it has violations, print the offending text and line number for
-each hit (capped at MAX_HOOK_HITS) to stderr and exit 2 so the model sees
-it. Exit 2 on PostToolUse is advisory: the tool already ran. Agent-internal
+PostToolUse (Write|Edit on a .md file): lint the file with evals/ste_lint.py.
+After an Edit, keep only the hits on the lines of the new text, so an edit
+to an old document does not report violations that the edit did not write.
+When there are hits, print the offending text and line number for each hit
+(capped at MAX_HOOK_HITS) to stderr and exit 2 so the model sees it. Exit 2
+on PostToolUse is advisory: the tool already ran. Agent-internal
 Markdown, such as memory files under the Claude configuration directory, is
 skipped. The writing rules do not govern it, and a summary of its
 violations only spends tokens. Set SIMPLE_ENGLISH_LINT_EXCLUDE to skip more
@@ -78,6 +80,34 @@ def excluded(target):
     return False
 
 
+def written_lines(event, text):
+    """The 1-based line numbers of the text that an Edit wrote, or None.
+
+    None means the hook reports every hit in the file: a Write wrote the
+    whole file, and an Edit whose new text is not in the file any more gives
+    no lines to keep. The file is linted as a whole, not the new text alone,
+    so code fences and tables around the edit still count.
+    """
+    tool_input = event.get("tool_input") or {}
+    if event.get("tool_name") != "Edit":
+        return None
+    new = tool_input.get("new_string")
+    if not isinstance(new, str):
+        return None
+    if not new.strip():
+        return set()
+    lines, start = set(), text.find(new)
+    if start == -1:
+        return None
+    while start != -1:
+        first = text.count("\n", 0, start) + 1
+        lines.update(range(first, first + new.count("\n") + 1))
+        if not tool_input.get("replace_all"):
+            break
+        start = text.find(new, start + len(new))
+    return lines
+
+
 def post_tool_use(event):
     path = (event.get("tool_input") or {}).get("file_path") or ""
     if not path.endswith(".md"):
@@ -93,14 +123,19 @@ def post_tool_use(event):
     except OSError:
         return 0
     detail = [h for h in lint.lint_detail(text, "descriptive") if current_rule(h)]
+    keep = written_lines(event, text)
+    if keep is not None:
+        detail = [h for h in detail if h["line"] in keep]
     if not detail:
         return 0
-    lines = [f"simple-english: {target.name} has {len(detail)} STE violations."]
+    where = "the file you just wrote" if keep is None else "the text you just wrote"
+    scope = "" if keep is None else " in the text you just wrote"
+    lines = [f"simple-english: {target.name} has {len(detail)} STE violations{scope}."]
     for h in detail[:MAX_HOOK_HITS]:
         lines.append(f"  line {h['line']}, {h['category']}: {h['text']}")
     if len(detail) > MAX_HOOK_HITS:
         lines.append(f"  and {len(detail) - MAX_HOOK_HITS} more hit(s).")
-    lines.append("Fix these hits in the file you just wrote, then continue.")
+    lines.append(f"Fix these hits in {where}, then continue.")
     sys.stderr.write("\n".join(lines) + "\n")
     return 2
 

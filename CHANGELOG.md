@@ -80,6 +80,15 @@ Each entry names the version, the date, and the measured effect where one exists
   reports on Windows (#52, fixes #51), the linter skips dashes in link
   targets (#44, applied without its Co-Authored-By trailer), and the linter
   skips sentences in a non-Latin script (#42, part of #41).
+- Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
+  the hits on the lines of the new text, so an edit to an old document no
+  longer reports violations that the edit did not write (#53, #58). The
+  hook still lints the whole file, so code fences around the edit still
+  count. After a Write, it reports every hit, as before.
+- Fixed, 2026-12-06: the linter reports the right line number after a code
+  fence, a table, a heading, or a list item without a full stop (#46). An
+  empty `#` heading no longer hides the next line from the linter. Over the
+  2112 texts in `evals/results/`, the hit counts do not change.
 - Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
   to should and would, and `evals/score_fidelity.py`.
 - Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,

@@ -47,8 +47,8 @@ node --test src/hooks/simple-english-activate.test.js
 
 Two more hooks run under Claude Code, both advisory. Neither one blocks.
 
-- `PostToolUse` on `Write` and `Edit`: when the file is Markdown, `src/hooks/lint_hook.py` lints it with `evals/ste_lint.py` and shows a one-line summary of the violations to the model.
-- `Stop`: the same script reads the last reply and adds a system message when the reply breaks the register: an em-dash, bold, a header, a list item, a filler opener or closer, or a slop word.
+- `PostToolUse` on `Write` and `Edit`: when the file is Markdown, `src/hooks/lint_hook.py` lints it with `evals/ste_lint.py` and shows the model each hit with its line number, up to 12 hits. After an `Edit`, it shows only the hits on the lines of the new text. The hook exits with code 2 so that the model sees the hits. Claude Code labels this exit code as a "hook blocking error", but the tool already ran.
+- `Stop`: the same script reads the last reply and adds a system message when the reply has an em-dash, bold, a filler opener or closer, or a slop word.
 
 Codex runs only the `SessionStart` hook. Test the checks with `python3 src/hooks/test_lint_hook.py`.
 

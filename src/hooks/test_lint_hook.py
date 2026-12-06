@@ -185,6 +185,59 @@ def test_invalid_utf8_event_exits_zero_without_output():
                        env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
     assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"", r
 
+OLD_DOC = "You shouldn't simply leverage it; do it.\n\nIt has been done.\n\n"
+
+def edit(path, new_string, **extra):
+    return {"hook_event_name": "PostToolUse", "tool_name": "Edit",
+            "tool_input": {"file_path": path, "old_string": "x", "new_string": new_string, **extra}}
+
+def test_edit_ignores_old_hits_outside_the_new_text():
+    """Issues #53 and #58: a clean edit in an old document reports nothing."""
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text(OLD_DOC + "Run the tests.\n", encoding="utf-8")
+        code, _, err = run(edit(str(path), "Run the tests."))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_reports_hits_in_the_new_text_with_file_line_numbers():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text(OLD_DOC + "Run the tests.\nYou should restart it.\n", encoding="utf-8")
+        code, _, err = run(edit(str(path), "Run the tests.\nYou should restart it."))
+    assert code == 2, (code, err)
+    assert "line 6, banned_modal: should" in err, err
+    assert "line 1" not in err and "line 3" not in err, err
+    assert "in the text you just wrote" in err, err
+
+def test_edit_inside_a_code_fence_reports_nothing():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("Run the build.\n\n```bash\nmake clean; make all\n```\n", encoding="utf-8")
+        code, _, err = run(edit(str(path), "make clean; make all"))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_that_deletes_text_reports_nothing():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text(OLD_DOC, encoding="utf-8")
+        code, _, err = run(edit(str(path), ""))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_with_replace_all_checks_every_copy():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("You should go.\n\nIt has been done.\n\nYou should go.\n", encoding="utf-8")
+        code, _, err = run(edit(str(path), "You should go.", replace_all=True))
+    assert code == 2 and "line 1, banned_modal" in err and "line 5, banned_modal" in err, err
+    assert "line 3" not in err, err
+
+def test_edit_text_not_in_the_file_falls_back_to_the_whole_file():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text(OLD_DOC, encoding="utf-8")
+        code, _, err = run(edit(str(path), "Text that is not there."))
+    assert code == 2 and "line 3, perfect_tense" in err and "Fix these hits in the file" in err, err
+
 def test_garbage_stdin_exits_zero():
     r = subprocess.run([sys.executable, str(HOOK)], input="not json", capture_output=True, text=True)
     assert r.returncode == 0
