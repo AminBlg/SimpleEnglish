@@ -22,7 +22,8 @@ Each entry names the version, the date, and the measured effect where one exists
   takes notes on the text, a second answers questions from those notes, and
   the writer repairs only the sentences behind the missed answers.
   `factdiff.py --unchanged` checks that no other sentence changed and
-  that no sentence was added outside the repaired ones.
+  that no sentence was added between two sentences that the repair did
+  not touch. A sentence added next to a repaired sentence still passes.
 - Tested, 2026-11-29, with the same setup as the entry below and Bash allowed
   in every run (`evals/results/levels-2026-11-29/`, scored with
   `evals/score_fidelity.py`): full 79 and 79 of 96 fidelity checks in two
@@ -87,14 +88,15 @@ Each entry names the version, the date, and the measured effect where one exists
   count. After a Write, it reports every hit, as before.
 - Fixed, 2026-12-06: the linter reports the right line number after a code
   fence, a table, a heading, or a list item without a full stop (#46). An
-  empty `#` heading no longer hides the next line from the linter. Over the
-  2112 texts in `evals/results/`, the hit counts do not change.
+  empty `#` heading no longer hides the next line from the linter. This
+  change moves line numbers only, and `evals/check_numbers.py` still passes.
 - Fixed, 2026-12-06: the trailing-condition check accepts a short lead-in
   before "if" or "when", such as "First,", "For example,", "On Postgres
   12+," or "Even". A command before the comma is still flagged: "Run the
-  tests, if the build passes." The idea comes from PR #60 by mubarak-j. Over
-  2160 texts in `evals/results/`, 15 hits go away, and each one puts the
-  condition first.
+  tests, if the build passes." The idea comes from PR #60 by mubarak-j.
+- Fixed, 2026-12-06: `references/rule-catalog.md` approves "could" as the
+  past form of "can", as the Issue 9 dictionary does. It still bans "could"
+  for a possibility.
 - Fixed, 2026-12-06: the word-list linter in `tools/ste-dictionary/` keeps
   the y in words such as "delays" and "keys" (PR #56 by kevin9327).
 - Added: the 13 eval cases from release-2.2.0, with the hedge grader limited

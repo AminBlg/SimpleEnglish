@@ -72,7 +72,7 @@ LEAD_IN = re.compile(
     r"^(?:(?:first|second|third|fourth|next|then|finally|also|again|now|here|"
     r"however|otherwise|instead|similarly|likewise|for example|for instance|"
     r"step \d+),"
-    r"|(?:in|on|at|with|without|during|after|before|under|by|from|since|until)\b[^,]{0,40},"
+    r"|(?:in|on|at|with|without|during|after|before|under|by|from|since|until)(?:\s+[^\s,]+){0,2},"
     r"|(?:even|only|but|and|or|so|then|also|just)(?:\s+(?:even|only|then))?)$",
     re.I,
 )
@@ -80,17 +80,22 @@ LEAD_IN = re.compile(
 
 def trailing_condition(s):
     """True when an if or when clause comes after the main clause of s."""
-    m = TRAILING_COND.search(s)
-    if not m or re.match(r"^(if|when)\b", s, re.I):
+    if re.match(r"^(if|when)\b", s, re.I):
         return False
-    # The whitespace before "if" may be a newline (a wrapped sentence), but
-    # the 4-char prefix must sit on the same line as that whitespace. A
-    # heading, a blank line, then "If ..." is condition-first, not trailing.
-    line_start = s.rfind("\n", 0, m.start()) + 1
-    if m.start() - line_start < 4:
-        return False
-    prefix = s[line_start:m.start()].strip().lstrip("*_>#- ").strip()
-    return not LEAD_IN.match(prefix)
+    for i, m in enumerate(TRAILING_COND.finditer(s)):
+        # The whitespace before "if" may be a newline (a wrapped sentence), but
+        # the 4-char prefix must sit on the same line as that whitespace. A
+        # heading, a blank line, then "If ..." is condition-first, not trailing.
+        line_start = s.rfind("\n", 0, m.start()) + 1
+        if m.start() - line_start < 4:
+            if i == 0:
+                return False
+            continue
+        prefix = s[line_start:m.start()].strip().lstrip("*_>#- ").strip()
+        if not LEAD_IN.match(prefix):
+            return True
+        # After an accepted lead-in, a later "if" or "when" can still trail.
+    return False
 DASH = re.compile(r"—|(?<!\d)–(?!\d)|(?<= )--(?= )|(?<=[^\s\d]{2}) - (?=[^\s\d]{2})")
 ROTATION_SETS = [
     ("check-verify", re.compile(r"\b(check|verify|confirm|validate|ensure)\w*\b", re.I)),
@@ -108,6 +113,12 @@ FENCED_CODE = re.compile(
 def strip_fenced_code(text: str) -> str:
     """Remove fenced code and keep its line breaks, so line numbers stay right."""
     def replace(match: re.Match[str]) -> str:
+        # Three backticks after text on the same line are not a fence. The old
+        # single space keeps such a span inside its sentence. An indented
+        # fence in a list item has only spaces before it and is a fence.
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        if text[line_start:match.start()].strip():
+            return " "
         return " " + re.sub(r"[^\r\n]+", "", match[0])
 
     return FENCED_CODE.sub(replace, text)
@@ -122,13 +133,13 @@ def strip_links(text):
 def strip_code(text):
     text = strip_fenced_code(text)
     text = re.sub(r"`[^`\n]+`", " CODESPAN ", text)  # one word per Rule 8.6
-    text = re.sub(r"^#+(?:[ \t].*)?$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
+    text = re.sub(r"^#+(?:[ \t\r].*)?$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
     text = strip_links(text)
     text = re.sub(r"https?://\S+", " URL ", text)
     # [ \t], not \s: \s also matches a newline, and a match that takes the
     # line break with it moves every later line number up.
-    text = re.sub(r"^[ \t]*\|[ \t:|-]+\|[ \t]*$", " ", text, flags=re.M)  # table separator rows
-    text = re.sub(r"^[ \t]*\|(.*)\|[ \t]*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
+    text = re.sub(r"^[ \t]*\|[ \t:|-]+\|[ \t\r]*$", " ", text, flags=re.M)  # table separator rows
+    text = re.sub(r"^[ \t]*\|(.*)\|[ \t\r]*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
     return text
 
 
@@ -465,6 +476,11 @@ def self_test():
     assert where("# Results\n\n\n| Step | Result |\n|---|---|\n| Build | Pass |\n\nThe build leverages the cache.\n") == [("slop_word", 8)]
     assert where("#\nYou should restart.\n") == [("banned_modal", 2)]
     assert where("Intro.\n\n- Restart it if it fails\n") == [("trailing_condition", 3)]
+    # A table with CRLF line ends still splits into cells, and three backticks
+    # inside a line stay part of the sentence.
+    crlf = "| Step | Note |\r\n|---|---|\r\n| " + " ".join(["word"] * 14) + " | " + " ".join(["word"] * 14) + " |\r\n"
+    assert lint(crlf, "descriptive")["violations"]["sentence_over_limit"] == 0, lint(crlf, "descriptive")
+    assert lint("Restart the server with ```bash\nmake\n``` if the build fails.", "descriptive")["violations"]["trailing_condition"] == 1
     # A short lead-in keeps the condition first. A command before the comma does not.
     for first in ("First, if several queries arrive, the plugin makes one call.",
                   "Even when a search matches nothing, it returns the response.",
@@ -476,7 +492,11 @@ def self_test():
     for trailing in ("Run the tests, if the build passes.", "Restart the worker, if needed.",
                      "Data loss risk, if lag grows past the retention period.",
                      "The step fails if a monitor alerts.", "Overall, the step fails when the budget runs out.",
-                     "Then restart the service, if it hangs.", "Also run the tests, if the build passes."):
+                     "Then restart the service, if it hangs.", "Also run the tests, if the build passes.",
+                     "By default the service restarts, if it crashes.",
+                     "On each node run the cleanup script, when the queue drains.",
+                     "Even when the job fails, restart the service if it hangs.",
+                     "First, if the build fails, run the tests again if the cache is cold."):
         assert lint(trailing, "descriptive")["violations"]["trailing_condition"] == 1, trailing
         assert where(trailing) == [("trailing_condition", 1)], trailing
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")
