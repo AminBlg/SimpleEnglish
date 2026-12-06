@@ -253,8 +253,9 @@ def unchanged(before, after, allowed):
     order, the BEFORE sentences, and the AFTER sentences that were added. An
     AFTER sentence counts as added when it sits between two kept sentences
     and no BEFORE sentence sat there, because then it rewrites nothing and
-    can only carry a new fact. A repaired sentence that becomes two sentences
-    is not added, because its BEFORE sentence sat in the same place.
+    can only carry a new fact. Sentences next to a repaired sentence are not
+    checked, because a repair can split one sentence into several. So a new
+    sentence placed next to a repaired one passes this check.
     """
     b = [" ".join(s.split()) for s in split_sentences(before)]
     a = [" ".join(s.split()) for s in split_sentences(after)]
@@ -262,12 +263,15 @@ def unchanged(before, after, allowed):
     kept = []  # (BEFORE index, AFTER index) of each sentence that survived
     j = 0
     for i, sent in enumerate(b, 1):
+        # A repaired sentence is not searched for: its old text can appear
+        # again later, and a match there would skip the sentences between.
+        if i in allowed:
+            continue
         k = j
         while k < len(a) and a[k] != sent:
             k += 1
         if k == len(a):
-            if i not in allowed:
-                changed.append(i)
+            changed.append(i)
         else:
             kept.append((i, k))
             j = k + 1

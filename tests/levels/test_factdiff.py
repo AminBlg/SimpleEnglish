@@ -202,6 +202,12 @@ class Unchanged(unittest.TestCase):
         self.assertEqual(self.run_cli(self.BEFORE, after, "2"), [])
         self.assertEqual(self.added(self.BEFORE, after, "2"), [])
 
+    def test_repaired_sentence_does_not_jump_to_a_later_copy(self):
+        before = "Open the file. Run the tests. Save it. Close it. Run the tests."
+        after = "Open the file. Run every unit test. Save it. Close it. Run the tests."
+        self.assertEqual(self.run_cli(before, after, "2"), [])
+        self.assertEqual(self.added(before, after, "2"), [])
+
     def test_added_sentence_fails_the_guard(self):
         import io
         import contextlib
