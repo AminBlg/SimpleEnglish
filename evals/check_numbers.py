@@ -7,8 +7,9 @@ Run it before you push. CI runs it on every push and pull request.
     python3 evals/check_numbers.py --print    # show the recomputed values
 
 Checks:
-- README benchmark numbers against evals/results/rebuild-2026-09-02/ (replies,
-  judge, gpt-4.1-mini, documents) and against evals/results/results.json.
+- The benchmark numbers in evals/results/README.md against
+  evals/results/rebuild-2026-09-02/ (replies, judge, gpt-4.1-mini, documents)
+  and against evals/results/results.json.
 - The rebuild RESULTS.md pooled-defect sentence.
 - The rule block: prompts/system-prompt.md and output-styles/simple-english.md
   carry the same text, and SKILL.md carries the same reply rules.
@@ -27,6 +28,7 @@ import ste_lint  # noqa: E402
 
 R = ROOT / "evals" / "results" / "rebuild-2026-09-02"
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+BENCH = (ROOT / "evals" / "results" / "README.md").read_text(encoding="utf-8")
 SCEN = {s["id"]: s for s in json.loads((HERE / "scenarios.json").read_text())}
 problems = []
 
@@ -133,27 +135,27 @@ def main():
         print("gpt:", json.dumps(g, indent=1))
         print("docs:", {k: round(x, 2) for k, x in d.items()})
         print("linter headline:", mean, nmodels, gens, "visible", base, best, pct)
-    # README, Benchmarks section
-    expect("README reply headline %", README, r"\*\*(\d+)% fewer visible defects", pct)
-    expect("README pooled defects", README, r"\((\d+ → \d+)\)", f"{base} → {best}")
-    expect("README judge", README, r"in (\d+ of 16) pairs", f"{jw} of 16")
-    reply_section = README[README.index("Replies,"):README.index("Documents,")]
-    docs_section = README[README.index("Documents,"):README.index("## The rules")]
+    # evals/results/README.md, the benchmark sections
+    expect("results README reply headline %", BENCH, r"(\d+)% fewer visible defects", pct)
+    expect("results README pooled defects", BENCH, r"\((\d+ → \d+)\)", f"{base} → {best}")
+    expect("results README judge", BENCH, r"in (\d+ of 16) pairs", f"{jw} of 16")
+    reply_section = BENCH[BENCH.index("Replies,"):BENCH.index("Documents,")]
+    docs_section = BENCH[BENCH.index("Documents,"):BENCH.index("\n## ", BENCH.index("Documents,"))]
     for cond, label in (("baseline", "no skill"), ("v2", "2.0.0"), ("v3b", "2.0.1")):
         s = rp[cond]
-        expect(f"README reply row {cond}", reply_section,
+        expect(f"results README reply row {cond}", reply_section,
                rf"\| {label} \| (\d+ \| [\d.]+ \| \d+ \| \d+ \| \d+ \| \d+) \|",
                f"{s['words']} | {s['sentences']} | {s['em']} | {s['bold']} | {s['headers']} | {s['bullets']}")
-    expect("README gpt baseline", README, r"went from ([\d.]+ sentences, \d+ bold spans, and \d+ bullets)",
+    expect("results README gpt baseline", BENCH, r"went from ([\d.]+ sentences, \d+ bold spans, and \d+ bullets)",
            f"{g['baseline']['sentences']:g} sentences, {g['baseline']['bold']} bold spans, and {g['baseline']['bullets']} bullets")
-    expect("README gpt v3b", README, r"to ([\d.]+ sentences and zero formatting)",
+    expect("results README gpt v3b", BENCH, r"to ([\d.]+ sentences and zero formatting)",
            f"{g['v3b']['sentences']} sentences and zero formatting")
     for cond, label in (("baseline", "no skill"), ("v13", "1.3.0"), ("v2", "2.0.0"), ("v3b", "2.0.1")):
         red = "" if cond == "baseline" else f" {round(100 * (d['baseline'] - d[cond]) / d['baseline'])}%"
-        expect(f"README docs row {cond}", docs_section, rf"\| {label} \| ([\d.]+ \|[^|\n]*?) ?\|", f"{d[cond]:.2f} |{red}")
-    expect("README linter headline", README, r"(\d+\.\d+)% fewer linter violations", mean)
-    expect("README linter models", README, r"across (\d+) Claude models", nmodels)
-    expect("README linter generations", README, r"\((\d+) generations", gens)
+        expect(f"results README docs row {cond}", docs_section, rf"\| {label} \| ([\d.]+ \|[^|\n]*?) ?\|", f"{d[cond]:.2f} |{red}")
+    expect("results README linter headline", BENCH, r"(\d+\.\d+)% fewer linter violations", mean)
+    expect("results README linter models", BENCH, r"across (\d+) Claude models", nmodels)
+    expect("results README linter generations", BENCH, r"\((\d+) generations", gens)
     # rebuild RESULTS.md
     results = (R / "RESULTS.md").read_text(encoding="utf-8")
     expect("RESULTS pooled", results, r"baseline (\d+), 2\.0\.0 \d+, 2\.0\.1 \(v3b\) \d+", base)
