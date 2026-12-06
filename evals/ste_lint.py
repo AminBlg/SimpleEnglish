@@ -77,11 +77,9 @@ FENCED_CODE = re.compile(
 
 
 def strip_fenced_code(text: str) -> str:
-    """Remove fenced code and keep the line breaks in tilde blocks."""
+    """Remove fenced code and keep its line breaks, so line numbers stay right."""
     def replace(match: re.Match[str]) -> str:
-        if match["tilde"] is not None:
-            return re.sub(r"[^\r\n]+", "", match[0])
-        return " "
+        return " " + re.sub(r"[^\r\n]+", "", match[0])
 
     return FENCED_CODE.sub(replace, text)
 
@@ -95,11 +93,13 @@ def strip_links(text):
 def strip_code(text):
     text = strip_fenced_code(text)
     text = re.sub(r"`[^`\n]+`", " CODESPAN ", text)  # one word per Rule 8.6
-    text = re.sub(r"^#+\s.*$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
+    text = re.sub(r"^#+(?:[ \t].*)?$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
     text = strip_links(text)
     text = re.sub(r"https?://\S+", " URL ", text)
-    text = re.sub(r"^\s*\|[\s:|-]+\|\s*$", " ", text, flags=re.M)  # table separator rows
-    text = re.sub(r"^\s*\|(.*)\|\s*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
+    # [ \t], not \s: \s also matches a newline, and a match that takes the
+    # line break with it moves every later line number up.
+    text = re.sub(r"^[ \t]*\|[ \t:|-]+\|[ \t]*$", " ", text, flags=re.M)  # table separator rows
+    text = re.sub(r"^[ \t]*\|(.*)\|[ \t]*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
     return text
 
 
@@ -161,9 +161,16 @@ def lint_detail(text, text_type):
         hits.append({"category": category, "text": (snippet or m.group(0)).strip(), "line": line})
 
     def locate(sentence, search_from):
-        """The sentence's start offset in body, at or after search_from."""
-        start = body.find(sentence, search_from)
-        return start if start != -1 else search_from
+        """The sentence's start offset in body, at or after search_from.
+
+        sentences() adds a full stop to a list item that has none, so the
+        item text is searched without it when the full text is not found.
+        """
+        for probe in (sentence, sentence.rstrip(".")):
+            start = body.find(probe, search_from) if probe else -1
+            if start != -1:
+                return start
+        return search_from
 
     def add_sentence(category, sentence, start):
         line = body.count("\n", 0, start) + 1
@@ -435,6 +442,13 @@ def self_test():
     assert {k: v for k, v in mixed["violations"].items() if v} == {"banned_modal": 1, "semicolon": 1}, mixed
     mixed_detail = [(h["category"], h["line"]) for h in lint_detail(MIXED_SCRIPT_FIXTURE, "descriptive")]
     assert mixed_detail == [("banned_modal", 1), ("semicolon", 2)], mixed_detail
+    # Line numbers stay right after a fence, a table, a heading and a list item (issue #46).
+    def where(t):
+        return [(h["category"], h["line"]) for h in lint_detail(t, "descriptive")]
+    assert where("# H\n\n```py\nx=1\ny=2\n```\n\nYou should restart.\n") == [("banned_modal", 8)]
+    assert where("# Results\n\n\n| Step | Result |\n|---|---|\n| Build | Pass |\n\nThe build leverages the cache.\n") == [("slop_word", 8)]
+    assert where("#\nYou should restart.\n") == [("banned_modal", 2)]
+    assert where("Intro.\n\n- Restart it if it fails\n") == [("trailing_condition", 3)]
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")
 
 
