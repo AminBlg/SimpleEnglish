@@ -91,7 +91,10 @@ def patch_lines(patch):
         if not isinstance(hunk, dict) or not isinstance(hunk.get("newStart"), int):
             return None
         n = hunk["newStart"]
-        for row in hunk.get("lines") or []:
+        rows = hunk.get("lines") or []
+        if not isinstance(rows, list):
+            return None
+        for row in rows:
             if not isinstance(row, str) or row.startswith("\\"):
                 continue
             if row.startswith("+"):
@@ -139,18 +142,29 @@ def written_lines(event, text):
     return lines
 
 
+BLOCK_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#|>|\|)")
+
+
 def sentence_lines(text, lines):
-    """Lines from the start of each paragraph up to a written line.
+    """Lines from the start of the sentence on each written line.
 
     A sentence hit carries the line where its sentence starts. When an edit
     changes the second line of a wrapped sentence, the hit sits on an earlier
-    line of the same paragraph, so sentence hits are kept on those lines too.
+    line, so sentence hits are kept on the lines that the sentence wraps
+    over. The walk back stops at a blank line, at a line that starts a list
+    item, a heading, a quote or a table row, and after a line that ends a
+    sentence.
     """
     rows = text.split("\n")
     out = set()
     for n in lines:
+        if not 1 <= n <= len(rows):
+            continue
         k = n
-        while k > 1 and rows[k - 2].strip():
+        while k > 1:
+            prev, cur = rows[k - 2].rstrip(), rows[k - 1]
+            if not prev.strip() or BLOCK_START.match(cur) or prev.endswith((".", "!", "?", ":")):
+                break
             k -= 1
         out.update(range(k, n + 1))
     return out

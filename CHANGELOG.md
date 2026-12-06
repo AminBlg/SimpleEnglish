@@ -82,18 +82,23 @@ Each entry names the version, the date, and the measured effect where one exists
   targets (#44, applied without its Co-Authored-By trailer), and the linter
   skips sentences in a non-Latin script (#42, part of #41).
 - Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
-  the hits on the lines of the new text, so an edit to an old document no
-  longer reports violations that the edit did not write (#53, #58). The
-  hook still lints the whole file, so code fences around the edit still
-  count. After a Write, it reports every hit, as before.
+  the hits on the lines that the edit wrote, so an edit to an old document
+  no longer reports violations that the edit did not write (#53, #58). It
+  takes those lines from the edit's `structuredPatch`. A sentence hit also
+  counts when its sentence starts on an earlier line and wraps onto an
+  edited line. The hook still lints the whole file, so code fences around
+  the edit still count. After a Write, and after an Edit whose new text it
+  cannot place, it reports every hit, as before.
 - Fixed, 2026-12-06: the linter reports the right line number after a code
   fence, a table, a heading, or a list item without a full stop (#46). An
   empty `#` heading no longer hides the next line from the linter. This
   change moves line numbers only, and `evals/check_numbers.py` still passes.
 - Fixed, 2026-12-06: the trailing-condition check accepts a short lead-in
   before "if" or "when", such as "First,", "For example,", "On Postgres
-  12+," or "Even". A command before the comma is still flagged: "Run the
-  tests, if the build passes." The idea comes from PR #60 by mubarak-j.
+  12+," or "Even". A command before the comma is still flagged in most
+  cases, for example "Run the tests, if the build passes." A short phrase
+  after a preposition, such as "On error retry,", still passes. The idea
+  comes from PR #60 by mubarak-j.
 - Fixed, 2026-12-06: `references/rule-catalog.md` approves "could" as the
   past form of "can", as the Issue 9 dictionary does. It still bans "could"
   for a possibility.

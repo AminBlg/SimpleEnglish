@@ -82,19 +82,23 @@ def trailing_condition(s):
     """True when an if or when clause comes after the main clause of s."""
     if re.match(r"^(if|when)\b", s, re.I):
         return False
-    for i, m in enumerate(TRAILING_COND.finditer(s)):
+    condition_end = -1
+    for m in TRAILING_COND.finditer(s):
+        # A second "if" inside a leading condition ("First, if A or if B,
+        # ...") belongs to that condition, which ends at its comma.
+        if m.start() < condition_end:
+            continue
         # The whitespace before "if" may be a newline (a wrapped sentence), but
         # the 4-char prefix must sit on the same line as that whitespace. A
         # heading, a blank line, then "If ..." is condition-first, not trailing.
         line_start = s.rfind("\n", 0, m.start()) + 1
-        if m.start() - line_start < 4:
-            if i == 0:
-                return False
-            continue
         prefix = s[line_start:m.start()].strip().lstrip("*_>#- ").strip()
-        if not LEAD_IN.match(prefix):
+        if m.start() - line_start >= 4 and not LEAD_IN.match(prefix):
             return True
-        # After an accepted lead-in, a later "if" or "when" can still trail.
+        # A leading condition: a later "if" or "when" after its comma can still trail.
+        condition_end = s.find(",", m.end())
+        if condition_end == -1:
+            return False
     return False
 DASH = re.compile(r"—|(?<!\d)–(?!\d)|(?<= )--(?= )|(?<=[^\s\d]{2}) - (?=[^\s\d]{2})")
 ROTATION_SETS = [
@@ -110,6 +114,10 @@ FENCED_CODE = re.compile(
 )
 
 
+# What may stand before a fence on its line: indentation, list markers and quote markers.
+FENCE_PREFIX = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)]|>)\s*)*$")
+
+
 def strip_fenced_code(text: str) -> str:
     """Remove fenced code and keep its line breaks, so line numbers stay right."""
     def replace(match: re.Match[str]) -> str:
@@ -117,7 +125,7 @@ def strip_fenced_code(text: str) -> str:
         # single space keeps such a span inside its sentence. An indented
         # fence in a list item has only spaces before it and is a fence.
         line_start = text.rfind("\n", 0, match.start()) + 1
-        if text[line_start:match.start()].strip():
+        if not FENCE_PREFIX.match(text[line_start:match.start()]):
             return " "
         return " " + re.sub(r"[^\r\n]+", "", match[0])
 
@@ -481,12 +489,15 @@ def self_test():
     crlf = "| Step | Note |\r\n|---|---|\r\n| " + " ".join(["word"] * 14) + " | " + " ".join(["word"] * 14) + " |\r\n"
     assert lint(crlf, "descriptive")["violations"]["sentence_over_limit"] == 0, lint(crlf, "descriptive")
     assert lint("Restart the server with ```bash\nmake\n``` if the build fails.", "descriptive")["violations"]["trailing_condition"] == 1
+    assert where("Steps:\n\n- ```sh\n  make\n  ```\n\nYou should restart.\n") == [("banned_modal", 7)]
+    assert where("> ```sh\n> make\n> ```\n\nYou should restart.\n") == [("banned_modal", 5)]
     # A short lead-in keeps the condition first. A command before the comma does not.
     for first in ("First, if several queries arrive, the plugin makes one call.",
                   "Even when a search matches nothing, it returns the response.",
                   "For example, if the key is missing, the run ends.",
                   "On Postgres 12+, if the column is valid, this step is fast.",
-                  "**Third, if indexes are not enough**, partition the table."):
+                  "**Third, if indexes are not enough**, partition the table.",
+                  "First, if the build fails or if the cache is cold, restart the worker."):
         assert lint(first, "descriptive")["violations"]["trailing_condition"] == 0, first
         assert not where(first), first
     for trailing in ("Run the tests, if the build passes.", "Restart the worker, if needed.",
@@ -496,7 +507,8 @@ def self_test():
                      "By default the service restarts, if it crashes.",
                      "On each node run the cleanup script, when the queue drains.",
                      "Even when the job fails, restart the service if it hangs.",
-                     "First, if the build fails, run the tests again if the cache is cold."):
+                     "First, if the build fails, run the tests again if the cache is cold.",
+                     "But if the build fails, restart the worker if it hangs."):
         assert lint(trailing, "descriptive")["violations"]["trailing_condition"] == 1, trailing
         assert where(trailing) == [("trailing_condition", 1)], trailing
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")

@@ -269,9 +269,31 @@ def test_edit_on_the_second_line_of_a_wrapped_sentence_keeps_its_sentence_hit():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("Restart the worker on the main\nnode if it hangs for a minute.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "node if it hangs for a minute.", 2,
+        code, _, err = run(edit_with_patch(str(path), "node if it hangs for a minute.", 1,
                                            [" Restart the worker on the main", "-node.", "+node if it hangs for a minute."]))
     assert code == 2 and "line 1, trailing_condition" in err, err
+
+def test_edit_to_one_list_item_ignores_the_items_above_it():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("Steps:\n- Restart the worker process if it hangs.\n- Delete the cache folder when it is full.\n"
+                        "- Run the long tests if the build passes.\n- Open the report.\n", encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "- Open the report.", 5, ["-- Open the log.", "+- Open the report."]))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_under_a_heading_ignores_the_heading_section_above():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("# Title\nRestart the worker process if it hangs.\nOpen the report.\n", encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "Open the report.", 3, ["-Open the log.", "+Open the report."]))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_patch_past_the_end_of_the_file_does_not_crash():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("Run the tests.\n", encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "Run the tests.", 50, ["+Run the tests."]))
+    assert code == 0 and "Traceback" not in err, (code, err)
 
 def test_edit_without_patch_ignores_the_line_after_a_trailing_newline():
     with tempfile.TemporaryDirectory() as d:
