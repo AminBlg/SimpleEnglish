@@ -62,6 +62,44 @@ SLOP = slop_pattern()
 # prefix pattern, whose backtracking was quadratic on long sentences
 # (a punctuation-free 8,000-word input took ~7s; now sub-millisecond).
 TRAILING_COND = re.compile(r"\s(if|when)\s", re.I)
+# A short lead-in before "if" or "when" keeps the condition first: "First,
+# if ...", "For example, when ...", "On Postgres 12+, if ...", "Even when ...".
+# A comma lead-in must start with one of these words, because "Run the tests,
+# if the build passes." is the trailing condition that the rule exists for.
+# The idea comes from PR #60 by mubarak-j, which accepted any short comma
+# phrase and so let that sentence pass.
+LEAD_IN = re.compile(
+    r"^(?:(?:first|second|third|fourth|next|then|finally|also|again|now|here|"
+    r"however|otherwise|instead|similarly|likewise|for example|for instance|"
+    r"step \d+),"
+    r"|(?:in|on|at|with|without|during|after|before|under|by|from|since|until)(?:\s+[^\s,]+){0,2},"
+    r"|(?:even|only|but|and|or|so|then|also|just)(?:\s+(?:even|only|then))?)$",
+    re.I,
+)
+
+
+def trailing_condition(s):
+    """True when an if or when clause comes after the main clause of s."""
+    if re.match(r"^(if|when)\b", s, re.I):
+        return False
+    condition_end = -1
+    for m in TRAILING_COND.finditer(s):
+        # A second "if" inside a leading condition ("First, if A or if B,
+        # ...") belongs to that condition, which ends at its comma.
+        if m.start() < condition_end:
+            continue
+        # The whitespace before "if" may be a newline (a wrapped sentence), but
+        # the 4-char prefix must sit on the same line as that whitespace. A
+        # heading, a blank line, then "If ..." is condition-first, not trailing.
+        line_start = s.rfind("\n", 0, m.start()) + 1
+        prefix = s[line_start:m.start()].strip().lstrip("*_>#- ").strip()
+        if m.start() - line_start >= 4 and not LEAD_IN.match(prefix):
+            return True
+        # A leading condition: a later "if" or "when" after its comma can still trail.
+        condition_end = s.find(",", m.end())
+        if condition_end == -1:
+            return False
+    return False
 DASH = re.compile(r"—|(?<!\d)–(?!\d)|(?<= )--(?= )|(?<=[^\s\d]{2}) - (?=[^\s\d]{2})")
 ROTATION_SETS = [
     ("check-verify", re.compile(r"\b(check|verify|confirm|validate|ensure)\w*\b", re.I)),
@@ -76,12 +114,20 @@ FENCED_CODE = re.compile(
 )
 
 
+# What may stand before a fence on its line: indentation, list markers and quote markers.
+FENCE_PREFIX = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)]|>)\s*)*$")
+
+
 def strip_fenced_code(text: str) -> str:
-    """Remove fenced code and keep the line breaks in tilde blocks."""
+    """Remove fenced code and keep its line breaks, so line numbers stay right."""
     def replace(match: re.Match[str]) -> str:
-        if match["tilde"] is not None:
-            return re.sub(r"[^\r\n]+", "", match[0])
-        return " "
+        # Three backticks after text on the same line are not a fence. The old
+        # single space keeps such a span inside its sentence. An indented
+        # fence in a list item has only spaces before it and is a fence.
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        if not FENCE_PREFIX.match(text[line_start:match.start()]):
+            return " "
+        return " " + re.sub(r"[^\r\n]+", "", match[0])
 
     return FENCED_CODE.sub(replace, text)
 
@@ -95,11 +141,13 @@ def strip_links(text):
 def strip_code(text):
     text = strip_fenced_code(text)
     text = re.sub(r"`[^`\n]+`", " CODESPAN ", text)  # one word per Rule 8.6
-    text = re.sub(r"^#+\s.*$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
+    text = re.sub(r"^#+(?:[ \t\r].*)?$", " ", text, flags=re.M)  # headings exempt (titles, 8.6)
     text = strip_links(text)
     text = re.sub(r"https?://\S+", " URL ", text)
-    text = re.sub(r"^\s*\|[\s:|-]+\|\s*$", " ", text, flags=re.M)  # table separator rows
-    text = re.sub(r"^\s*\|(.*)\|\s*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
+    # [ \t], not \s: \s also matches a newline, and a match that takes the
+    # line break with it moves every later line number up.
+    text = re.sub(r"^[ \t]*\|[ \t:|-]+\|[ \t\r]*$", " ", text, flags=re.M)  # table separator rows
+    text = re.sub(r"^[ \t]*\|(.*)\|[ \t\r]*$", lambda m: ". ".join(c.strip() for c in m.group(1).split("|") if c.strip()) + ". ", text, flags=re.M)  # each cell is its own unit, still linted
     return text
 
 
@@ -161,9 +209,16 @@ def lint_detail(text, text_type):
         hits.append({"category": category, "text": (snippet or m.group(0)).strip(), "line": line})
 
     def locate(sentence, search_from):
-        """The sentence's start offset in body, at or after search_from."""
-        start = body.find(sentence, search_from)
-        return start if start != -1 else search_from
+        """The sentence's start offset in body, at or after search_from.
+
+        sentences() adds a full stop to a list item that has none, so the
+        item text is searched without it when the full text is not found.
+        """
+        for probe in (sentence, sentence.rstrip(".")):
+            start = body.find(probe, search_from) if probe else -1
+            if start != -1:
+                return start
+        return search_from
 
     def add_sentence(category, sentence, start):
         line = body.count("\n", 0, start) + 1
@@ -176,11 +231,8 @@ def lint_detail(text, text_type):
         n = len(s.split())
         if n > limit:
             add_sentence("sentence_over_limit", s, pos)
-        m = TRAILING_COND.search(s)
-        if m:
-            line_start = s.rfind("\n", 0, m.start()) + 1
-            if m.start() - line_start >= 4 and not re.match(r"^(if|when)\b", s, re.I):
-                add_sentence("trailing_condition", s, pos)
+        if trailing_condition(s):
+            add_sentence("trailing_condition", s, pos)
         pos += max(len(s), 1)
 
     for m in CONTRACTION.finditer(body):
@@ -225,17 +277,7 @@ def lint(text, text_type):
     counts["em_dash"] = len(DASH.findall(body))
     counts["latin_abbrev"] = len(LATIN.findall(body))
     counts["slop_word"] = len(SLOP.findall(body))
-    def trailing_cond(s):
-        m = TRAILING_COND.search(s)
-        if not m:
-            return False
-        # The whitespace before "if" may be a newline (a wrapped sentence), but
-        # the 4-char prefix must sit on the same line as that whitespace. A
-        # heading, a blank line, then "If ..." is condition-first, not trailing.
-        line_start = s.rfind("\n", 0, m.start()) + 1
-        return m.start() - line_start >= 4 and not re.match(r"^(if|when)\b", s, re.I)
-
-    counts["trailing_condition"] = sum(1 for s in sents if trailing_cond(s))
+    counts["trailing_condition"] = sum(1 for s in sents if trailing_condition(s))
     rotation = 0
     for _, rx in ROTATION_SETS:
         stems = {m.group(1).lower().rstrip("s") for m in rx.finditer(body)}
@@ -435,6 +477,40 @@ def self_test():
     assert {k: v for k, v in mixed["violations"].items() if v} == {"banned_modal": 1, "semicolon": 1}, mixed
     mixed_detail = [(h["category"], h["line"]) for h in lint_detail(MIXED_SCRIPT_FIXTURE, "descriptive")]
     assert mixed_detail == [("banned_modal", 1), ("semicolon", 2)], mixed_detail
+    # Line numbers stay right after a fence, a table, a heading and a list item (issue #46).
+    def where(t):
+        return [(h["category"], h["line"]) for h in lint_detail(t, "descriptive")]
+    assert where("# H\n\n```py\nx=1\ny=2\n```\n\nYou should restart.\n") == [("banned_modal", 8)]
+    assert where("# Results\n\n\n| Step | Result |\n|---|---|\n| Build | Pass |\n\nThe build leverages the cache.\n") == [("slop_word", 8)]
+    assert where("#\nYou should restart.\n") == [("banned_modal", 2)]
+    assert where("Intro.\n\n- Restart it if it fails\n") == [("trailing_condition", 3)]
+    # A table with CRLF line ends still splits into cells, and three backticks
+    # inside a line stay part of the sentence.
+    crlf = "| Step | Note |\r\n|---|---|\r\n| " + " ".join(["word"] * 14) + " | " + " ".join(["word"] * 14) + " |\r\n"
+    assert lint(crlf, "descriptive")["violations"]["sentence_over_limit"] == 0, lint(crlf, "descriptive")
+    assert lint("Restart the server with ```bash\nmake\n``` if the build fails.", "descriptive")["violations"]["trailing_condition"] == 1
+    assert where("Steps:\n\n- ```sh\n  make\n  ```\n\nYou should restart.\n") == [("banned_modal", 7)]
+    assert where("> ```sh\n> make\n> ```\n\nYou should restart.\n") == [("banned_modal", 5)]
+    # A short lead-in keeps the condition first. A command before the comma does not.
+    for first in ("First, if several queries arrive, the plugin makes one call.",
+                  "Even when a search matches nothing, it returns the response.",
+                  "For example, if the key is missing, the run ends.",
+                  "On Postgres 12+, if the column is valid, this step is fast.",
+                  "**Third, if indexes are not enough**, partition the table.",
+                  "First, if the build fails or if the cache is cold, restart the worker."):
+        assert lint(first, "descriptive")["violations"]["trailing_condition"] == 0, first
+        assert not where(first), first
+    for trailing in ("Run the tests, if the build passes.", "Restart the worker, if needed.",
+                     "Data loss risk, if lag grows past the retention period.",
+                     "The step fails if a monitor alerts.", "Overall, the step fails when the budget runs out.",
+                     "Then restart the service, if it hangs.", "Also run the tests, if the build passes.",
+                     "By default the service restarts, if it crashes.",
+                     "On each node run the cleanup script, when the queue drains.",
+                     "Even when the job fails, restart the service if it hangs.",
+                     "First, if the build fails, run the tests again if the cache is cold.",
+                     "But if the build fails, restart the worker if it hangs."):
+        assert lint(trailing, "descriptive")["violations"]["trailing_condition"] == 1, trailing
+        assert where(trailing) == [("trailing_condition", 1)], trailing
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")
 
 

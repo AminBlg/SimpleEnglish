@@ -21,7 +21,9 @@ Each entry names the version, the date, and the measured effect where one exists
 - Added, 2026-11-29: the ultra level tests a draft on fresh agents. One agent
   takes notes on the text, a second answers questions from those notes, and
   the writer repairs only the sentences behind the missed answers.
-  `factdiff.py --unchanged` checks that no other sentence changed.
+  `factdiff.py --unchanged` checks that no other sentence changed and
+  that no sentence was added between two sentences that the repair did
+  not touch. A sentence added next to a repaired sentence still passes.
 - Tested, 2026-11-29, with the same setup as the entry below and Bash allowed
   in every run (`evals/results/levels-2026-11-29/`, scored with
   `evals/score_fidelity.py`): full 79 and 79 of 96 fidelity checks in two
@@ -79,6 +81,29 @@ Each entry names the version, the date, and the measured effect where one exists
   reports on Windows (#52, fixes #51), the linter skips dashes in link
   targets (#44, applied without its Co-Authored-By trailer), and the linter
   skips sentences in a non-Latin script (#42, part of #41).
+- Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
+  the hits on the lines that the edit wrote, so an edit to an old document
+  no longer reports violations that the edit did not write (#53, #58). It
+  takes those lines from the edit's `structuredPatch`. A sentence hit also
+  counts when its sentence starts on an earlier line and wraps onto an
+  edited line. The hook still lints the whole file, so code fences around
+  the edit still count. After a Write, and after an Edit whose new text it
+  cannot place, it reports every hit, as before.
+- Fixed, 2026-12-06: the linter reports the right line number after a code
+  fence, a table, a heading, or a list item without a full stop (#46). An
+  empty `#` heading no longer hides the next line from the linter. This
+  change moves line numbers only, and `evals/check_numbers.py` still passes.
+- Fixed, 2026-12-06: the trailing-condition check accepts a short lead-in
+  before "if" or "when", such as "First,", "For example,", "On Postgres
+  12+," or "Even". A command before the comma is still flagged in most
+  cases, for example "Run the tests, if the build passes." A short phrase
+  after a preposition, such as "On error retry,", still passes. The idea
+  comes from PR #60 by mubarak-j.
+- Fixed, 2026-12-06: `references/rule-catalog.md` approves "could" as the
+  past form of "can", as the Issue 9 dictionary does. It still bans "could"
+  for a possibility.
+- Fixed, 2026-12-06: the word-list linter in `tools/ste-dictionary/` keeps
+  the y in words such as "delays" and "keys" (PR #56 by kevin9327).
 - Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
   to should and would, and `evals/score_fidelity.py`.
 - Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,

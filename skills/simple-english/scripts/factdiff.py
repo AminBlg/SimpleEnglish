@@ -6,7 +6,7 @@
 
 The first form prints places to read again. It finds candidates, not proof of a
 change, and it always exits 0. The second form exits 1 when a sentence outside
-the allowed set changed.
+the allowed set changed, or when a sentence was added outside the allowed set.
 """
 import argparse
 import os
@@ -247,12 +247,24 @@ def parse_allowed(s):
 
 
 def unchanged(before, after, allowed):
-    """Return the 1-based indexes of BEFORE sentences that did not survive in order."""
+    """Compare BEFORE and AFTER sentence by sentence.
+
+    Return the 1-based indexes of BEFORE sentences that did not survive in
+    order, the BEFORE sentences, and the AFTER sentences that were added. An
+    AFTER sentence counts as added when it sits between two kept sentences
+    and no BEFORE sentence sat there, because then it rewrites nothing and
+    can only carry a new fact. Sentences next to a repaired sentence are not
+    checked, because a repair can split one sentence into several. So a new
+    sentence placed next to a repaired one passes this check.
+    """
     b = [" ".join(s.split()) for s in split_sentences(before)]
     a = [" ".join(s.split()) for s in split_sentences(after)]
     changed = []
+    kept = []  # (BEFORE index, AFTER index) of each sentence that survived
     j = 0
     for i, sent in enumerate(b, 1):
+        # A repaired sentence is not searched for: its old text can appear
+        # again later, and a match there would skip the sentences between.
         if i in allowed:
             continue
         k = j
@@ -261,8 +273,15 @@ def unchanged(before, after, allowed):
         if k == len(a):
             changed.append(i)
         else:
+            kept.append((i, k))
             j = k + 1
-    return changed, b
+    added = []
+    prev_b, prev_a = 0, -1
+    for bi, ai in kept + [(len(b) + 1, len(a))]:
+        if bi - prev_b == 1:
+            added.extend(a[prev_a + 1:ai])
+        prev_b, prev_a = bi, ai
+    return changed, b, added
 
 
 def read(path):
@@ -292,13 +311,15 @@ def main(argv=None):
     args = ap.parse_args(argv)
     first, second = read_pair(args.one, args.two)
     if args.unchanged:
-        changed, b = unchanged(first, second, parse_allowed(args.allowed))
-        if not changed:
-            print("Every sentence outside the allowed set is unchanged.")
+        changed, b, added = unchanged(first, second, parse_allowed(args.allowed))
+        if not changed and not added:
+            print("Every sentence outside the allowed set is unchanged, and no sentence was added.")
             return 0
         for i in changed:
             print(f"Changed sentence {i}: {quote(b[i - 1])}")
-        print(f"Changed sentences: {len(changed)}")
+        for s in added:
+            print(f"Added sentence: {quote(s)}")
+        print(f"Changed sentences: {len(changed)}. Added sentences: {len(added)}.")
         return 1
     text, _ = report(first, second)
     print(text)

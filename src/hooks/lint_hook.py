@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Advisory writing checks for Claude Code hooks. Never blocks.
 
-PostToolUse (Write|Edit on a .md file): lint the file with evals/ste_lint.py
-and, when it has violations, print the offending text and line number for
-each hit (capped at MAX_HOOK_HITS) to stderr and exit 2 so the model sees
-it. Exit 2 on PostToolUse is advisory: the tool already ran. Agent-internal
+PostToolUse (Write|Edit on a .md file): lint the file with evals/ste_lint.py.
+After an Edit, keep only the hits on the lines of the new text, so an edit
+to an old document does not report violations that the edit did not write.
+When there are hits, print the offending text and line number for each hit
+(capped at MAX_HOOK_HITS) to stderr and exit 2 so the model sees it. Exit 2
+on PostToolUse is advisory: the tool already ran. Agent-internal
 Markdown, such as memory files under the Claude configuration directory, is
 skipped. The writing rules do not govern it, and a summary of its
 violations only spends tokens. Set SIMPLE_ENGLISH_LINT_EXCLUDE to skip more
@@ -34,6 +36,8 @@ CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
 # for real uncertainty, so the file hook drops those hits. Contractions are
 # banned only in strict mode since 3.0.0, so the hook drops those hits too.
 DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
+# These hits carry the line where their sentence starts, not the line of the word.
+SENTENCE_HITS = {"trailing_condition", "sentence_over_limit"}
 
 
 def current_rule(hit):
@@ -78,6 +82,94 @@ def excluded(target):
     return False
 
 
+def patch_lines(patch):
+    """The 1-based line numbers that a structuredPatch adds, or None if it has none."""
+    if not isinstance(patch, list) or not patch:
+        return None
+    lines = set()
+    for hunk in patch:
+        if not isinstance(hunk, dict) or not isinstance(hunk.get("newStart"), int):
+            return None
+        n = hunk["newStart"]
+        rows = hunk.get("lines") or []
+        if not isinstance(rows, list):
+            return None
+        for row in rows:
+            if not isinstance(row, str) or row.startswith("\\"):
+                continue
+            if row.startswith("+"):
+                lines.add(n)
+            if not row.startswith("-"):
+                n += 1
+    return lines
+
+
+def written_lines(event, text):
+    """The 1-based line numbers of the text that an Edit wrote, or None.
+
+    None means the hook reports every hit in the file. A Write wrote the
+    whole file. For an Edit, Claude Code sends tool_response.structuredPatch
+    (seen in Claude Code 2.1.337), and its "+" rows give the exact lines.
+    Without a patch, the hook looks for new_string in the file, and it gives
+    up when new_string is missing or appears more than once, because it
+    cannot tell which copy the edit wrote. The file is linted as a whole,
+    not the new text alone, so code fences and tables around the edit still
+    count.
+    """
+    tool_input = event.get("tool_input") or {}
+    if event.get("tool_name") != "Edit":
+        return None
+    response = event.get("tool_response")
+    if isinstance(response, dict):
+        lines = patch_lines(response.get("structuredPatch"))
+        if lines is not None:
+            return lines
+    new = tool_input.get("new_string")
+    if not isinstance(new, str):
+        return None
+    if not new.strip():
+        return set()
+    core = new.strip("\r\n")
+    if not tool_input.get("replace_all") and text.count(core) != 1:
+        return None
+    lines, start = set(), text.find(core)
+    if start == -1:
+        return None
+    while start != -1:
+        first = text.count("\n", 0, start) + 1
+        lines.update(range(first, first + core.count("\n") + 1))
+        start = text.find(core, start + len(core))
+    return lines
+
+
+BLOCK_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#|>|\|)")
+
+
+def sentence_lines(text, lines):
+    """Lines from the start of the sentence on each written line.
+
+    A sentence hit carries the line where its sentence starts. When an edit
+    changes the second line of a wrapped sentence, the hit sits on an earlier
+    line, so sentence hits are kept on the lines that the sentence wraps
+    over. The walk back stops at a blank line, at a line that starts a list
+    item, a heading, a quote or a table row, and after a line that ends a
+    sentence.
+    """
+    rows = text.split("\n")
+    out = set()
+    for n in lines:
+        if not 1 <= n <= len(rows):
+            continue
+        k = n
+        while k > 1:
+            prev, cur = rows[k - 2].rstrip(), rows[k - 1]
+            if not prev.strip() or BLOCK_START.match(cur) or prev.endswith((".", "!", "?", ":")):
+                break
+            k -= 1
+        out.update(range(k, n + 1))
+    return out
+
+
 def post_tool_use(event):
     path = (event.get("tool_input") or {}).get("file_path") or ""
     if not path.endswith(".md"):
@@ -93,14 +185,21 @@ def post_tool_use(event):
     except OSError:
         return 0
     detail = [h for h in lint.lint_detail(text, "descriptive") if current_rule(h)]
+    keep = written_lines(event, text)
+    if keep is not None:
+        whole = sentence_lines(text, keep)
+        detail = [h for h in detail
+                  if h["line"] in (whole if h["category"] in SENTENCE_HITS else keep)]
     if not detail:
         return 0
-    lines = [f"simple-english: {target.name} has {len(detail)} STE violations."]
+    where = "the file you just wrote" if keep is None else "the text you just wrote"
+    scope = "" if keep is None else " in the text you just wrote"
+    lines = [f"simple-english: {target.name} has {len(detail)} STE violations{scope}."]
     for h in detail[:MAX_HOOK_HITS]:
         lines.append(f"  line {h['line']}, {h['category']}: {h['text']}")
     if len(detail) > MAX_HOOK_HITS:
         lines.append(f"  and {len(detail) - MAX_HOOK_HITS} more hit(s).")
-    lines.append("Fix these hits in the file you just wrote, then continue.")
+    lines.append(f"Fix these hits in {where}, then continue.")
     sys.stderr.write("\n".join(lines) + "\n")
     return 2
 
