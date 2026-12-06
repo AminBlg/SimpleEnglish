@@ -62,6 +62,35 @@ SLOP = slop_pattern()
 # prefix pattern, whose backtracking was quadratic on long sentences
 # (a punctuation-free 8,000-word input took ~7s; now sub-millisecond).
 TRAILING_COND = re.compile(r"\s(if|when)\s", re.I)
+# A short lead-in before "if" or "when" keeps the condition first: "First,
+# if ...", "For example, when ...", "On Postgres 12+, if ...", "Even when ...".
+# A comma lead-in must start with one of these words, because "Run the tests,
+# if the build passes." is the trailing condition that the rule exists for.
+# The idea comes from PR #60 by mubarak-j, which accepted any short comma
+# phrase and so let that sentence pass.
+LEAD_IN = re.compile(
+    r"^(?:(?:first|second|third|fourth|next|then|finally|also|again|now|here|"
+    r"however|otherwise|instead|similarly|likewise|for example|for instance|"
+    r"step \d+),"
+    r"|(?:in|on|at|with|without|during|after|before|under|by|from|since|until)\b[^,]{0,40},"
+    r"|(?:even|only|but|and|or|so|then|also|just)(?:\s+(?:even|only|then))?)$",
+    re.I,
+)
+
+
+def trailing_condition(s):
+    """True when an if or when clause comes after the main clause of s."""
+    m = TRAILING_COND.search(s)
+    if not m or re.match(r"^(if|when)\b", s, re.I):
+        return False
+    # The whitespace before "if" may be a newline (a wrapped sentence), but
+    # the 4-char prefix must sit on the same line as that whitespace. A
+    # heading, a blank line, then "If ..." is condition-first, not trailing.
+    line_start = s.rfind("\n", 0, m.start()) + 1
+    if m.start() - line_start < 4:
+        return False
+    prefix = s[line_start:m.start()].strip().lstrip("*_>#- ").strip()
+    return not LEAD_IN.match(prefix)
 DASH = re.compile(r"—|(?<!\d)–(?!\d)|(?<= )--(?= )|(?<=[^\s\d]{2}) - (?=[^\s\d]{2})")
 ROTATION_SETS = [
     ("check-verify", re.compile(r"\b(check|verify|confirm|validate|ensure)\w*\b", re.I)),
@@ -183,11 +212,8 @@ def lint_detail(text, text_type):
         n = len(s.split())
         if n > limit:
             add_sentence("sentence_over_limit", s, pos)
-        m = TRAILING_COND.search(s)
-        if m:
-            line_start = s.rfind("\n", 0, m.start()) + 1
-            if m.start() - line_start >= 4 and not re.match(r"^(if|when)\b", s, re.I):
-                add_sentence("trailing_condition", s, pos)
+        if trailing_condition(s):
+            add_sentence("trailing_condition", s, pos)
         pos += max(len(s), 1)
 
     for m in CONTRACTION.finditer(body):
@@ -232,17 +258,7 @@ def lint(text, text_type):
     counts["em_dash"] = len(DASH.findall(body))
     counts["latin_abbrev"] = len(LATIN.findall(body))
     counts["slop_word"] = len(SLOP.findall(body))
-    def trailing_cond(s):
-        m = TRAILING_COND.search(s)
-        if not m:
-            return False
-        # The whitespace before "if" may be a newline (a wrapped sentence), but
-        # the 4-char prefix must sit on the same line as that whitespace. A
-        # heading, a blank line, then "If ..." is condition-first, not trailing.
-        line_start = s.rfind("\n", 0, m.start()) + 1
-        return m.start() - line_start >= 4 and not re.match(r"^(if|when)\b", s, re.I)
-
-    counts["trailing_condition"] = sum(1 for s in sents if trailing_cond(s))
+    counts["trailing_condition"] = sum(1 for s in sents if trailing_condition(s))
     rotation = 0
     for _, rx in ROTATION_SETS:
         stems = {m.group(1).lower().rstrip("s") for m in rx.finditer(body)}
@@ -449,6 +465,20 @@ def self_test():
     assert where("# Results\n\n\n| Step | Result |\n|---|---|\n| Build | Pass |\n\nThe build leverages the cache.\n") == [("slop_word", 8)]
     assert where("#\nYou should restart.\n") == [("banned_modal", 2)]
     assert where("Intro.\n\n- Restart it if it fails\n") == [("trailing_condition", 3)]
+    # A short lead-in keeps the condition first. A command before the comma does not.
+    for first in ("First, if several queries arrive, the plugin makes one call.",
+                  "Even when a search matches nothing, it returns the response.",
+                  "For example, if the key is missing, the run ends.",
+                  "On Postgres 12+, if the column is valid, this step is fast.",
+                  "**Third, if indexes are not enough**, partition the table."):
+        assert lint(first, "descriptive")["violations"]["trailing_condition"] == 0, first
+        assert not where(first), first
+    for trailing in ("Run the tests, if the build passes.", "Restart the worker, if needed.",
+                     "Data loss risk, if lag grows past the retention period.",
+                     "The step fails if a monitor alerts.", "Overall, the step fails when the budget runs out.",
+                     "Then restart the service, if it hangs.", "Also run the tests, if the build passes."):
+        assert lint(trailing, "descriptive")["violations"]["trailing_condition"] == 1, trailing
+        assert where(trailing) == [("trailing_condition", 1)], trailing
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")
 
 

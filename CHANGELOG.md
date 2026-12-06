@@ -89,6 +89,14 @@ Each entry names the version, the date, and the measured effect where one exists
   fence, a table, a heading, or a list item without a full stop (#46). An
   empty `#` heading no longer hides the next line from the linter. Over the
   2112 texts in `evals/results/`, the hit counts do not change.
+- Fixed, 2026-12-06: the trailing-condition check accepts a short lead-in
+  before "if" or "when", such as "First,", "For example,", "On Postgres
+  12+," or "Even". A command before the comma is still flagged: "Run the
+  tests, if the build passes." The idea comes from PR #60 by mubarak-j. Over
+  2160 texts in `evals/results/`, 15 hits go away, and each one puts the
+  condition first.
+- Fixed, 2026-12-06: the word-list linter in `tools/ste-dictionary/` keeps
+  the y in words such as "delays" and "keys" (PR #56 by kevin9327).
 - Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
   to should and would, and `evals/score_fidelity.py`.
 - Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,
