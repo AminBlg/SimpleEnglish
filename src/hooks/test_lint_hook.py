@@ -238,6 +238,55 @@ def test_edit_text_not_in_the_file_falls_back_to_the_whole_file():
         code, _, err = run(edit(str(path), "Text that is not there."))
     assert code == 2 and "line 3, perfect_tense" in err and "Fix these hits in the file" in err, err
 
+def edit_with_patch(path, new_string, new_start, rows):
+    event = edit(path, new_string)
+    event["tool_response"] = {"structuredPatch": [
+        {"oldStart": new_start, "oldLines": 1, "newStart": new_start, "newLines": len(rows), "lines": rows}]}
+    return event
+
+def test_edit_patch_picks_the_copy_that_the_edit_wrote():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("You should go.\n\nIt is done.\n\nYou should go.\n", encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "You should go.", 4, [" ", "-Go.", "+You should go."]))
+    assert code == 2 and "line 5, banned_modal" in err and "line 1" not in err, err
+
+def test_edit_patch_ignores_old_text_next_to_a_short_new_string():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("You should simply restart and leverage it.\n\nPlease restart the worker.\n", encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "restart", 3, ["-Please stop the worker.", "+Please restart the worker."]))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_patch_that_only_deletes_reports_nothing():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text(OLD_DOC, encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "", 2, [" ", "-Old line."]))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_on_the_second_line_of_a_wrapped_sentence_keeps_its_sentence_hit():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("Restart the worker on the main\nnode if it hangs for a minute.\n", encoding="utf-8")
+        code, _, err = run(edit_with_patch(str(path), "node if it hangs for a minute.", 2,
+                                           [" Restart the worker on the main", "-node.", "+node if it hangs for a minute."]))
+    assert code == 2 and "line 1, trailing_condition" in err, err
+
+def test_edit_without_patch_ignores_the_line_after_a_trailing_newline():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("Run the tests.\nYou should simply leverage it.\n", encoding="utf-8")
+        code, _, err = run(edit(str(path), "Run the tests.\n"))
+    assert code == 0 and err == "", (code, err)
+
+def test_edit_without_patch_reports_the_whole_file_when_the_text_repeats():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d, "doc.md")
+        path.write_text("You should go.\n\nYou should go.\n", encoding="utf-8")
+        code, _, err = run(edit(str(path), "You should go."))
+    assert code == 2 and "in the file you just wrote" in err and "line 1" in err and "line 3" in err, err
+
 def test_garbage_stdin_exits_zero():
     r = subprocess.run([sys.executable, str(HOOK)], input="not json", capture_output=True, text=True)
     assert r.returncode == 0

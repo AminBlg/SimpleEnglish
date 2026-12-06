@@ -36,6 +36,8 @@ CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
 # for real uncertainty, so the file hook drops those hits. Contractions are
 # banned only in strict mode since 3.0.0, so the hook drops those hits too.
 DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
+# These hits carry the line where their sentence starts, not the line of the word.
+SENTENCE_HITS = {"trailing_condition", "sentence_over_limit"}
 
 
 def current_rule(hit):
@@ -80,32 +82,78 @@ def excluded(target):
     return False
 
 
+def patch_lines(patch):
+    """The 1-based line numbers that a structuredPatch adds, or None if it has none."""
+    if not isinstance(patch, list) or not patch:
+        return None
+    lines = set()
+    for hunk in patch:
+        if not isinstance(hunk, dict) or not isinstance(hunk.get("newStart"), int):
+            return None
+        n = hunk["newStart"]
+        for row in hunk.get("lines") or []:
+            if not isinstance(row, str) or row.startswith("\\"):
+                continue
+            if row.startswith("+"):
+                lines.add(n)
+            if not row.startswith("-"):
+                n += 1
+    return lines
+
+
 def written_lines(event, text):
     """The 1-based line numbers of the text that an Edit wrote, or None.
 
-    None means the hook reports every hit in the file: a Write wrote the
-    whole file, and an Edit whose new text is not in the file any more gives
-    no lines to keep. The file is linted as a whole, not the new text alone,
-    so code fences and tables around the edit still count.
+    None means the hook reports every hit in the file. A Write wrote the
+    whole file. For an Edit, Claude Code sends tool_response.structuredPatch
+    (seen in Claude Code 2.1.337), and its "+" rows give the exact lines.
+    Without a patch, the hook looks for new_string in the file, and it gives
+    up when new_string is missing or appears more than once, because it
+    cannot tell which copy the edit wrote. The file is linted as a whole,
+    not the new text alone, so code fences and tables around the edit still
+    count.
     """
     tool_input = event.get("tool_input") or {}
     if event.get("tool_name") != "Edit":
         return None
+    response = event.get("tool_response")
+    if isinstance(response, dict):
+        lines = patch_lines(response.get("structuredPatch"))
+        if lines is not None:
+            return lines
     new = tool_input.get("new_string")
     if not isinstance(new, str):
         return None
     if not new.strip():
         return set()
-    lines, start = set(), text.find(new)
+    core = new.strip("\r\n")
+    if not tool_input.get("replace_all") and text.count(core) != 1:
+        return None
+    lines, start = set(), text.find(core)
     if start == -1:
         return None
     while start != -1:
         first = text.count("\n", 0, start) + 1
-        lines.update(range(first, first + new.count("\n") + 1))
-        if not tool_input.get("replace_all"):
-            break
-        start = text.find(new, start + len(new))
+        lines.update(range(first, first + core.count("\n") + 1))
+        start = text.find(core, start + len(core))
     return lines
+
+
+def sentence_lines(text, lines):
+    """Lines from the start of each paragraph up to a written line.
+
+    A sentence hit carries the line where its sentence starts. When an edit
+    changes the second line of a wrapped sentence, the hit sits on an earlier
+    line of the same paragraph, so sentence hits are kept on those lines too.
+    """
+    rows = text.split("\n")
+    out = set()
+    for n in lines:
+        k = n
+        while k > 1 and rows[k - 2].strip():
+            k -= 1
+        out.update(range(k, n + 1))
+    return out
 
 
 def post_tool_use(event):
@@ -125,7 +173,9 @@ def post_tool_use(event):
     detail = [h for h in lint.lint_detail(text, "descriptive") if current_rule(h)]
     keep = written_lines(event, text)
     if keep is not None:
-        detail = [h for h in detail if h["line"] in keep]
+        whole = sentence_lines(text, keep)
+        detail = [h for h in detail
+                  if h["line"] in (whole if h["category"] in SENTENCE_HITS else keep)]
     if not detail:
         return 0
     where = "the file you just wrote" if keep is None else "the text you just wrote"
