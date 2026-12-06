@@ -21,7 +21,8 @@ Each entry names the version, the date, and the measured effect where one exists
 - Added, 2026-11-29: the ultra level tests a draft on fresh agents. One agent
   takes notes on the text, a second answers questions from those notes, and
   the writer repairs only the sentences behind the missed answers.
-  `factdiff.py --unchanged` checks that no other sentence changed.
+  `factdiff.py --unchanged` checks that no other sentence changed and
+  that no sentence was added outside the repaired ones.
 - Tested, 2026-11-29, with the same setup as the entry below and Bash allowed
   in every run (`evals/results/levels-2026-11-29/`, scored with
   `evals/score_fidelity.py`): full 79 and 79 of 96 fidelity checks in two

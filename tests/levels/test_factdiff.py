@@ -185,6 +185,34 @@ class Unchanged(unittest.TestCase):
         after = "Two is here. One is here. Three is here. Four is here. Five is here."
         self.assertNotEqual(self.run_cli(self.BEFORE, after, ""), [])
 
+    def added(self, before, after, allowed):
+        return fd.unchanged(before, after, fd.parse_allowed(allowed))[2]
+
+    def test_added_sentence_reported(self):
+        after = "One is here. Two is here. A new fact. Three is here. Four is here. Five is here."
+        self.assertEqual(self.run_cli(self.BEFORE, after, "4"), [])
+        self.assertEqual(self.added(self.BEFORE, after, "4"), ["A new fact."])
+
+    def test_added_sentence_at_the_end_reported(self):
+        after = self.BEFORE + " A new fact."
+        self.assertEqual(self.added(self.BEFORE, after, ""), ["A new fact."])
+
+    def test_split_of_allowed_sentence_is_not_added(self):
+        after = "One is here. Two was split. Into two. Three is here. Four is here. Five is here."
+        self.assertEqual(self.run_cli(self.BEFORE, after, "2"), [])
+        self.assertEqual(self.added(self.BEFORE, after, "2"), [])
+
+    def test_added_sentence_fails_the_guard(self):
+        import io
+        import contextlib
+        with tempfile.TemporaryDirectory(dir=FIXTURES) as d:
+            b, a = write_pair(d, self.BEFORE, "One is here. A new fact. " + self.BEFORE[13:])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = fd.main(["--unchanged", b, a, "--allowed", "5"])
+            self.assertEqual(code, 1, buf.getvalue())
+            self.assertIn('Added sentence: "A new fact."', buf.getvalue())
+
     def test_exit_codes(self):
         import io
         import contextlib
