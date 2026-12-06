@@ -48,7 +48,7 @@ After: the timeout value for the connection pool
 | 3.6 | Active voice. In descriptive text, passive is legal only when the agent is unknown. To repair an agentless passive, use "you" (the reader) or "we" (your company): "Indexes are not used on this table" → "We do not use indexes on this table." |
 | 3.7 | Describe an action with a verb, not a noun ("compress the file", not "perform compression of the file"). |
 
-Approved modals: can, will, must. Banned: should, would, may, might, could. The modal ladder at the end of this file gives the replacement for each banned modal.
+Approved modals: can, will, must. "Could" is approved only as the past form of "can" ("the pump could not start"). Banned: should, would, may, might, and "could" for a possibility. The modal ladder at the end of this file gives the replacement for each banned modal.
 
 ### Section 4: Sentences (Rules 4.1-4.5)
 
@@ -135,6 +135,7 @@ General recommendations: keep "that" (GR-1), primary verb first and the tool aft
 | should (recommendation) | Delete it, or state it as fact: "X is better because Y." |
 | should (inverted conditional: "should a failure occur") | if: "If a failure occurs" |
 | may / might / could (possibility) | can |
+| could (past form of can: "it could not connect") | Keep it. Issue 9 approves this use. |
 | may (permission) | can |
 | would (hypothetical) | can, or restructure: "If X occurs, Y occurs." |
 
