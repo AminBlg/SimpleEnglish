@@ -52,6 +52,16 @@ Two more hooks run under Claude Code, both advisory. Neither one blocks.
 
 Codex runs only the `SessionStart` hook. Test the checks with `python3 src/hooks/test_lint_hook.py`.
 
+Try the existing reply check in your browser. The hook starts automatically; paste this event in the terminal, then press Ctrl+D:
+
+```json
+{"hook_event_name":"Stop","last_assistant_message":"**Yes** — use it."}
+```
+
+[![Run now](https://env.now/badges/run-now.svg)](https://env.now/bash+python/gh/AminBlg/SimpleEnglish?entrypoint=src/hooks/lint_hook.py)
+
+The advisory flags one em dash and one bold span.
+
 ## What the file check skips
 
 The writing rules cover the documents that you write for a reader. They do not cover the files that the agent keeps for itself, such as memory files. A summary of the violations in such a file only spends tokens. The `PostToolUse` check therefore skips three groups of paths:
