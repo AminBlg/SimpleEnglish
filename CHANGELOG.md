@@ -81,6 +81,14 @@ Each entry names the version, the date, and the measured effect where one exists
   reports on Windows (#52, fixes #51), the linter skips dashes in link
   targets (#44, applied without its Co-Authored-By trailer), and the linter
   skips sentences in a non-Latin script (#42, part of #41).
+- Changed, 2026-12-08: rule 5 keeps the strength of each "should" (#45). It
+  becomes "must" only for a required step. Advice becomes "We recommend that
+  you ..." and is never deleted, and the rewrite adds no reason that the
+  source lacks. An expected result takes "usually" or "probably". The modal
+  ladder no longer turns a hypothetical "would" into "can". RECOMMEND (v) is
+  an approved word in the Issue 9 dictionary. Three eval cases test this
+  (`evals/14-*` to `evals/16-*`). Not yet run: no result measures whether
+  the new rule keeps the strength or whether "We recommend" reads well.
 - Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
   the hits on the lines that the edit wrote, so an edit to an old document
   no longer reports violations that the edit did not write (#53, #58). It
