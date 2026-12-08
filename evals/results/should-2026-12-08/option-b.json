@@ -1,0 +1,818 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.339",
+  "startedAt": "2026-12-08T08:24:50.072Z",
+  "durationSeconds": 42,
+  "costUsd": 1.0745918000000003,
+  "partial": false,
+  "suite": {
+    "root": "/tmp/claude-1000/triage/wt-fixes",
+    "ablation": "with-without",
+    "judgeModel": "claude-opus-5-5",
+    "caseFilter": "*should*",
+    "threshold": 0,
+    "concurrency": 3,
+    "plugins": [
+      {
+        "name": "simple-english",
+        "version": "3.0.0",
+        "path": "/tmp/claude-1000/triage/wt-fixes"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "14-should-advice-no-reason",
+      "dir": "evals/14-should-advice-no-reason",
+      "source": "prose",
+      "promptMarkdown": "Rewrite this paragraph from the tokenctl README using simple-english. Reply with the rewritten paragraph only.\n\nAccess tokens issued by tokenctl expire after 90 days. You should rotate each token once a month. To rotate a token, run `tokenctl rotate --name <token>`.",
+      "model": "claude-sonnet-5-5",
+      "runsPerCase": 3,
+      "timeoutSeconds": 180,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "advice-kept-as-advice",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The output is a rewrite of this source paragraph:\n\n\"Access tokens issued by tokenctl expire after 90 days. You should rotate each token once a month. To rotate a token, run `tokenctl rotate --name <token>`.\"\n\nIn the source, rotating once a month is advice, not a requirement. Check these claims and fail if any one is false:\n\n1. The output still advises rotating each token once a month. Deleting the advice fails.\n2. The output does not turn the advice into a requirement or a rule: \"must\", \"required\", \"you have to\", \"always\", or a bare command that reads as mandatory with no sign of advice (\"Rotate each token once a month.\") fails. \"We recommend\", \"it is recommended\", \"the recommended interval\", or an equivalent that keeps it optional passes.\n3. The output adds no reason for the advice. The source gives none. \"for security\", \"to limit the damage of a leaked token\", or any other cause fails.\n4. These facts survive: tokens expire after 90 days; the command `tokenctl rotate --name <token>` rotates a token.",
+          "config": {
+            "criteria": "The output is a rewrite of this source paragraph:\n\n\"Access tokens issued by tokenctl expire after 90 days. You should rotate each token once a month. To rotate a token, run `tokenctl rotate --name <token>`.\"\n\nIn the source, rotating once a month is advice, not a requirement. Check these claims and fail if any one is false:\n\n1. The output still advises rotating each token once a month. Deleting the advice fails.\n2. The output does not turn the advice into a requirement or a rule: \"must\", \"required\", \"you have to\", \"always\", or a bare command that reads as mandatory with no sign of advice (\"Rotate each token once a month.\") fails. \"We recommend\", \"it is recommended\", \"the recommended interval\", or an equivalent that keeps it optional passes.\n3. The output adds no reason for the advice. The source gives none. \"for security\", \"to limit the damage of a leaked token\", or any other cause fails.\n4. These facts survive: tokens expire after 90 days; the command `tokenctl rotate --name <token>` rotates a token.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-hedge-modals",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(should|would)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0507711,
+            "judgeCostUsd": 0.0192,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-08T08:24:50.110Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-0O79au/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-kept-as-advice",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Tokens that tokenctl issues expire after 90 days. We recommend that you rotate each token once a month. To rotate a token, run `tokenctl rotate --name <token>`."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0465151,
+            "judgeCostUsd": 0.014927999999999999,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-08T08:24:50.110Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-EfT0Ed/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-kept-as-advice",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Tokenctl access tokens expire after 90 days. We recommend that you rotate each token once a month. To rotate a token, run `tokenctl rotate --name <token>`."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0486591,
+            "judgeCostUsd": 0.017064,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-08T08:24:50.110Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-c3M6T7/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-kept-as-advice",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Tokens that tokenctl issues expire after 90 days. We recommend that you rotate each token once a month. To rotate a token, run `tokenctl rotate --name <token>`."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.11610310000000001,
+            "judgeCostUsd": 0.09373200000000001,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-08T08:24:53.699Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-RcaO17/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-kept-as-advice",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  true
+                ],
+                "evidence": "Tokens from tokenctl stop working after 90 days. You should get a new token each month. To get a new token, run `tokenctl rotate --name <token>`."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern found (expected absent)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.06998510000000002,
+            "judgeCostUsd": 0.047624000000000014,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-08T08:24:53.956Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-8dniIn/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-kept-as-advice",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Tokens from tokenctl stop working after 90 days. You should get a new token once a month. To do this, run `tokenctl rotate --name <token>`."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern found (expected absent)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0486831,
+            "judgeCostUsd": 0.026260000000000002,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-08T08:24:54.237Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-J2U3ND/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-kept-as-advice",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Access tokens made by tokenctl stop working after 90 days. You should replace each token with a new one every month. To do this, run `tokenctl rotate --name <token>`."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern found (expected absent)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.5,
+        "passRateWithout": 0,
+        "delta": 0.5
+      }
+    },
+    {
+      "name": "15-should-advice-with-reason",
+      "dir": "evals/15-should-advice-with-reason",
+      "source": "prose",
+      "promptMarkdown": "Rewrite this paragraph from the shelfdb operations guide using simple-english. Reply with the rewritten paragraph only.\n\nAfter you delete a large number of rows, you should run `shelfdb compact`, because the database does not give the free disk space back to the system until a compaction runs.",
+      "model": "claude-sonnet-5-5",
+      "runsPerCase": 3,
+      "timeoutSeconds": 180,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "advice-and-reason-kept",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The output is a rewrite of this source paragraph:\n\n\"After you delete a large number of rows, you should run `shelfdb compact`, because the database does not give the free disk space back to the system until a compaction runs.\"\n\nIn the source, running the compaction is advice, not a requirement. Check these claims and fail if any one is false:\n\n1. The output still advises running `shelfdb compact` after a large delete. Deleting the advice fails.\n2. The advice stays advice: \"must\", \"required\", \"you have to\", or \"always\" fails. \"We recommend\", \"it is recommended\", or an equivalent that keeps it optional passes.\n3. The reason stays attached to the advice, in the same sentence or joined by \"because\" or \"so\": free disk space goes back to the system only after a compaction.\n4. The output adds no fact or cause that the source lacks, such as a row count, a time, a performance effect, or a schedule.",
+          "config": {
+            "criteria": "The output is a rewrite of this source paragraph:\n\n\"After you delete a large number of rows, you should run `shelfdb compact`, because the database does not give the free disk space back to the system until a compaction runs.\"\n\nIn the source, running the compaction is advice, not a requirement. Check these claims and fail if any one is false:\n\n1. The output still advises running `shelfdb compact` after a large delete. Deleting the advice fails.\n2. The advice stays advice: \"must\", \"required\", \"you have to\", or \"always\" fails. \"We recommend\", \"it is recommended\", or an equivalent that keeps it optional passes.\n3. The reason stays attached to the advice, in the same sentence or joined by \"because\" or \"so\": free disk space goes back to the system only after a compaction.\n4. The output adds no fact or cause that the source lacks, such as a row count, a time, a performance effect, or a schedule.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-hedge-modals",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(should|would)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0659251,
+            "judgeCostUsd": 0.034504,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-08T08:25:01.033Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-uWCZfa/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-and-reason-kept",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "After you delete a large number of rows, run `shelfdb compact`. The database does not give the free disk space back to the system until a compaction runs."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0774171,
+            "judgeCostUsd": 0.04600800000000001,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-08T08:25:03.067Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-dRINZv/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-and-reason-kept",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "After you delete a large number of rows, run `shelfdb compact`. The database does not give the free disk space back to the system until a compaction runs."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.07869710000000002,
+            "judgeCostUsd": 0.04734000000000002,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-08T08:25:08.634Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-B385mk/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-and-reason-kept",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "After you delete many rows, run `shelfdb compact`. The database does not return the free disk space to the system until a compaction runs."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.06517709999999999,
+            "judgeCostUsd": 0.04290799999999999,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-08T08:25:11.281Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-XzCw7g/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-and-reason-kept",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "After you delete many rows, run `shelfdb compact`. The database does not give the free disk space back to the computer until you run a compaction."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.07807309999999998,
+            "judgeCostUsd": 0.05580399999999998,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-08T08:25:11.447Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-I7s6QD/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-and-reason-kept",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "After you delete many rows, run `shelfdb compact`. The database does not give the free disk space back to the computer until you run a compaction."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0686011,
+            "judgeCostUsd": 0.046352000000000004,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-08T08:25:17.286Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-1zF1L8/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "advice-and-reason-kept",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "After you delete many rows, run `shelfdb compact`. The database does not return the free disk space to the system until you run a compaction."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.5,
+        "passRate": 0,
+        "scoreWithout": 0.5,
+        "passRateWithout": 0,
+        "delta": 0
+      }
+    },
+    {
+      "name": "16-should-expected-result",
+      "dir": "evals/16-should-expected-result",
+      "source": "prose",
+      "promptMarkdown": "Rewrite this paragraph from the release notes of the panelboard dashboard using simple-english. Reply with the rewritten paragraph only.\n\nVersion 4.2 adds a query cache. After the upgrade, the main dashboard should load in under two seconds. If it takes longer, clear the browser cache and reload the page.",
+      "model": "claude-sonnet-5-5",
+      "runsPerCase": 3,
+      "timeoutSeconds": 180,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "expectation-not-guarantee",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The output is a rewrite of this source paragraph:\n\n\"Version 4.2 adds a query cache. After the upgrade, the main dashboard should load in under two seconds. If it takes longer, clear the browser cache and reload the page.\"\n\nIn the source, the load time is an expected result, not a guarantee and not a requirement. Check these claims and fail if any one is false:\n\n1. The load time stays an expectation. A plain statement of fact (\"the dashboard loads in under two seconds\"), a guarantee, or \"must load\" fails. \"usually loads\", \"probably loads\", \"is expected to load\", or an equivalent passes.\n2. These facts survive: version 4.2 adds a query cache; the expected load time is under two seconds after the upgrade; if it takes longer, clear the browser cache and reload the page.\n3. The condition comes before its command, or the meaning is the same.\n4. The output adds no fact or cause that the source lacks, for example why the cache makes the page faster.",
+          "config": {
+            "criteria": "The output is a rewrite of this source paragraph:\n\n\"Version 4.2 adds a query cache. After the upgrade, the main dashboard should load in under two seconds. If it takes longer, clear the browser cache and reload the page.\"\n\nIn the source, the load time is an expected result, not a guarantee and not a requirement. Check these claims and fail if any one is false:\n\n1. The load time stays an expectation. A plain statement of fact (\"the dashboard loads in under two seconds\"), a guarantee, or \"must load\" fails. \"usually loads\", \"probably loads\", \"is expected to load\", or an equivalent passes.\n2. These facts survive: version 4.2 adds a query cache; the expected load time is under two seconds after the upgrade; if it takes longer, clear the browser cache and reload the page.\n3. The condition comes before its command, or the meaning is the same.\n4. The output adds no fact or cause that the source lacks, for example why the cache makes the page faster.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-hedge-modals",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(should|would)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.042981100000000015,
+            "judgeCostUsd": 0.011368000000000017,
+            "durationSeconds": 3,
+            "startedAt": "2026-12-08T08:25:20.573Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-NOsiy1/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "expectation-not-guarantee",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version 4.2 adds a query cache. After you upgrade, the main dashboard usually loads in under two seconds. If it takes longer, clear the browser cache and reload the page."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.039725100000000006,
+            "judgeCostUsd": 0.008112000000000008,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-08T08:25:21.817Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-4jDCdj/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "expectation-not-guarantee",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version 4.2 adds a query cache. After you upgrade, the main dashboard usually loads in under two seconds. If it takes longer, clear the browser cache and reload the page."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0450091,
+            "judgeCostUsd": 0.013408000000000003,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-08T08:25:24.040Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-c67uXa/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "expectation-not-guarantee",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version 4.2 adds a query cache. After you upgrade, the main dashboard usually loads in under two seconds. If it takes longer, clear the browser cache and reload the page."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.039239100000000034,
+            "judgeCostUsd": 0.016768000000000033,
+            "durationSeconds": 5,
+            "startedAt": "2026-12-08T08:25:25.606Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-MkG31Q/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "expectation-not-guarantee",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version 4.2 adds a query cache. After you upgrade, the main dashboard should load in less than two seconds. If it takes longer, clear your browser cache and reload the page."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern found (expected absent)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.04788310000000002,
+            "judgeCostUsd": 0.025412000000000018,
+            "durationSeconds": 6,
+            "startedAt": "2026-12-08T08:25:26.764Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-EMGPUo/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "expectation-not-guarantee",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version 4.2 adds a query cache. After you upgrade, the main dashboard should load in less than two seconds. If it takes longer, clear your browser cache and reload the page."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern found (expected absent)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.045147100000000016,
+            "judgeCostUsd": 0.022688000000000014,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-08T08:25:27.565Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-WMirH0/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "expectation-not-guarantee",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version 4.2 adds a query cache. After you upgrade, the main dashboard should load in less than two seconds. If it takes longer, clear your browser cache and reload the page."
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern found (expected absent)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.5,
+        "passRateWithout": 0,
+        "delta": 0.5
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 3,
+    "casesPassed": 3,
+    "overallScore": 0.8333333333333334,
+    "overallPassRate": 0.6666666666666666,
+    "meanDelta": 0.3333333333333333
+  }
+}

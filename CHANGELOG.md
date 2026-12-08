@@ -87,8 +87,17 @@ Each entry names the version, the date, and the measured effect where one exists
   source lacks. An expected result takes "usually" or "probably". The modal
   ladder no longer turns a hypothetical "would" into "can". RECOMMEND (v) is
   an approved word in the Issue 9 dictionary. Three eval cases test this
-  (`evals/14-*` to `evals/16-*`). Not yet run: no result measures whether
-  the new rule keeps the strength or whether "We recommend" reads well.
+  (`evals/14-*` to `evals/16-*`).
+- Tested, 2026-12-08: the three cases on claude-sonnet-5-5 with an Opus 5.5
+  judge, 3 runs per case (`evals/results/should-2026-12-08/`, scored with
+  `evals/score_fidelity.py`). Fidelity checks passed: 6 of 9 with the new
+  rule, 6 of 9 with no skill, and 4 of 9 with the old rule, which turned
+  advice into "must" and once added a cause ("so you must rotate"). The new
+  rule removed "should" in all 9 runs. In the case with advice and a reason,
+  every arm failed in all 3 runs: the advice became a bare command and the
+  "because" was lost. The graders were written together with the rule, and
+  the judge kept no reasons. Nine runs per arm detect only large changes.
+  No run measured whether "We recommend" reads well.
 - Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
   the hits on the lines that the edit wrote, so an edit to an old document
   no longer reports violations that the edit did not write (#53, #58). It
