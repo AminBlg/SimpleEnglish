@@ -132,7 +132,7 @@ General recommendations: keep "that" (GR-1), primary verb first and the tool aft
 | You wrote | Write instead |
 |---|---|
 | should (requirement) | must |
-| should (recommendation) | "We recommend that you X." Keep a reason only when the source gives one. Never delete the advice. |
+| should (recommendation) | "We recommend that you X", also in a procedure, never a bare command. Keep the source's reason in the same sentence ("We recommend that you X, because Y") and add none. Never delete the advice. |
 | should (expected result: "the job should finish in 5 minutes") | usually or probably: "The job usually finishes in 5 minutes." |
 | should (inverted conditional: "should a failure occur") | if: "If a failure occurs" |
 | may / might / could (possibility) | can |

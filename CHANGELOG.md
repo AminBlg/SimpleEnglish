@@ -98,6 +98,14 @@ Each entry names the version, the date, and the measured effect where one exists
   "because" was lost. The graders were written together with the rule, and
   the judge kept no reasons. Nine runs per arm detect only large changes.
   No run measured whether "We recommend" reads well.
+- Changed and tested, 2026-12-08: rule 5 adds that advice stays advice in a
+  procedure too, never a bare command, with the source's reason in the same
+  sentence. Same setup, skill arm only
+  (`evals/results/should-2026-12-08/option-b-procedure.json`): fidelity 6 of
+  9 again. The case with advice and a reason passed once in 3 runs; the
+  other two runs gave a bare command or split off the reason. One run of
+  the expected-result case added a definition that the source lacks. The
+  gap of the case with a reason stays open.
 - Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
   the hits on the lines that the edit wrote, so an edit to an old document
   no longer reports violations that the edit did not write (#53, #58). It
