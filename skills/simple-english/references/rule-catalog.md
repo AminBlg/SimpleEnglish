@@ -132,12 +132,13 @@ General recommendations: keep "that" (GR-1), primary verb first and the tool aft
 | You wrote | Write instead |
 |---|---|
 | should (requirement) | must |
-| should (recommendation) | Delete it, or state it as fact: "X is better because Y." |
+| should (recommendation) | "We recommend that you X", also in a procedure, never a bare command. Keep the source's reason in the same sentence ("We recommend that you X, because Y") and add none. Never delete the advice. |
+| should (expected result: "the job should finish in 5 minutes") | usually or probably: "The job usually finishes in 5 minutes." |
 | should (inverted conditional: "should a failure occur") | if: "If a failure occurs" |
 | may / might / could (possibility) | can |
 | could (past form of can: "it could not connect") | Keep it. Issue 9 approves this use. |
 | may (permission) | can |
-| would (hypothetical) | can, or restructure: "If X occurs, Y occurs." |
+| would (hypothetical) | Restructure: "If X occurs, Y occurs." "Can" lowers the certainty, so do not use it here. |
 
 ## Signs of AI Writing
 
