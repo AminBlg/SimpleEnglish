@@ -22,7 +22,7 @@ The skill works in every agent that reads the [Agent Skills standard](https://ag
 
 ## What it does
 
-The skill removes the habits that make AI text hard to read: filler words, stacked formatting, em-dashes, vague duty words, and claims that the source never made. It keeps every fact, number, condition, and level of certainty of the source, and it adds none.
+The skill removes the habits that make AI text hard to read: filler words, stacked formatting, em-dashes, vague duty words, and claims that the source never made. Its rules tell the agent to keep every fact, number, condition, and level of certainty of the source, and to add none. The agent does not always manage that, and the example below shows one slip.
 
 <table>
 <tr>
@@ -55,7 +55,7 @@ The skill removes the habits that make AI text hard to read: filler words, stack
 </tr>
 </table>
 
-The right side is unedited output of version 3.0.0 on claude-sonnet-5-5, the first of three runs of eval case 01 on 2026-11-22. The file is [`evals/results/v3-2026-11-22/step6-contractions-strict-only.json`](evals/results/v3-2026-11-22/step6-contractions-strict-only.json). More rewrites are in [`examples/before-after.md`](examples/before-after.md).
+The right side is unedited output of version 3.0.0 on claude-sonnet-5-5, the first of three runs of eval case 01 on 2026-11-22. The file is [`evals/results/v3-2026-11-22/step6-contractions-strict-only.json`](evals/results/v3-2026-11-22/step6-contractions-strict-only.json). It adds one hedge. The source gives no likelihood for the permission errors, but the output says "probably". The second run says "may", and the third run states the errors as a sure result. More rewrites are in [`examples/before-after.md`](examples/before-after.md).
 
 ## Install
 
