@@ -30,7 +30,15 @@ from collections import Counter
 
 BANNED_MODALS = re.compile(r"\b(should|would|may|might|could)\b", re.I)
 PERFECT = re.compile(r"\b(has|have|had)\s+been\b|\b(has|have)\s+\w+ed\b", re.I)
-CONTRACTION = re.compile(r"\b\w+(n't|'ll|'re|'ve|'d)\b|\bit's\b|\byou're\b", re.I)
+# Both the ASCII apostrophe (') and the typographic one (U+2019) mark a
+# contraction. Editors and input methods emit U+2019 by default; treating it as
+# a plain character let "shouldn't" slip through uncounted (issue #46).
+_APOS = r"['\u2019]"
+CONTRACTION = re.compile(
+    r"\b\w+(n" + _APOS + r"t|" + _APOS + r"ll|" + _APOS + r"re|" + _APOS + r"ve|" + _APOS + r"d)\b"
+    r"|\bit" + _APOS + r"s\b|\byou" + _APOS + r"re\b",
+    re.I,
+)
 ING_CLAUSE = re.compile(r",\s*(mak|allow|enabl|ensur|highlight|creat|provid|offer|help|reduc|improv|lead|caus|result)ing\b", re.I)
 LATIN = re.compile(r"\b(e\.g\.|i\.e\.|etc\.?)(?=[\s,)]|$)", re.I)
 SLOP_CORE = re.compile(
@@ -511,6 +519,14 @@ def self_test():
                      "But if the build fails, restart the worker if it hangs."):
         assert lint(trailing, "descriptive")["violations"]["trailing_condition"] == 1, trailing
         assert where(trailing) == [("trailing_condition", 1)], trailing
+    # A typographic apostrophe (U+2019), the default from editors and input
+    # methods, is the same contraction as a straight one (issue #46). Both
+    # forms must count identically; a curly contraction must not slip through.
+    curly = "You shouldn\u2019t restart it. I\u2019ll check why we\u2019re ready. It\u2019s fine."
+    straight = "You shouldn't restart it. I'll check why we're ready. It's fine."
+    c_curly = lint(curly, "descriptive")["violations"]["contraction"]
+    c_straight = lint(straight, "descriptive")["violations"]["contraction"]
+    assert c_curly == c_straight == 4, ("typographic contractions undercounted", c_curly, c_straight)
     print("self-test OK:", slop["violations_total"], "violations in slop fixture, 0 in clean")
 
 
