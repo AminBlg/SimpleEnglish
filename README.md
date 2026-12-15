@@ -1,16 +1,13 @@
 <p align="center">
-  <strong>✈️ your AI writes like a LinkedIn post. make it write like a Boeing manual.</strong>
+  <strong>Make your AI agent write plain English that a reader understands on the first read.</strong>
 </p>
 
 <p align="center">
-  An agent skill that makes LLMs write plain English with the discipline of <a href="https://www.asd-ste100.org/">ASD-STE100 Simplified Technical English</a>,<br>
-  the controlled language aerospace has used since 1983 so that a tired mechanic cannot misread an instruction.<br>
-  Layman-readable by default, STE-strict on request.
+  An agent skill built on <a href="https://www.asd-ste100.org/">ASD-STE100 Simplified Technical English</a>, the controlled language of aerospace manuals since 1983.<br>
+  It writes plain English by default. When you ask for it, it applies strict STE.
 </p>
 
 <p align="center">
-  <a href="evals/results/rebuild-2026-09-02/RESULTS.md"><img src="https://img.shields.io/badge/reply_defects-%E2%88%9295%25_measured-brightgreen?style=flat" alt="95% fewer visible reply defects, measured"></a>
-  <a href="evals/results/RESULTS.md"><img src="https://img.shields.io/badge/benchmarked_on-9_Claude_models-blueviolet?style=flat" alt="9 models benchmarked"></a>
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills"></a>
   <a href="skills/simple-english/SKILL.md"><img src="https://img.shields.io/badge/version-3.0.0-blue?style=flat" alt="version 3.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat" alt="MIT"></a>
@@ -21,7 +18,44 @@
   <a href="https://trendshift.io/repositories/97933?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-97933" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/97933/daily" alt="AminBlg%2FSimpleEnglish | Trendshift" width="250" height="55"/></a>
 </p>
 
-Works in every agent that reads the [Agent Skills standard](https://agentskills.io): Claude Code, Cursor, VS Code Copilot, OpenAI Codex, Gemini CLI, Goose, OpenCode, and about 25 more. One folder, no dependencies, MIT.
+The skill works in every agent that reads the [Agent Skills standard](https://agentskills.io): Claude Code, Cursor, VS Code Copilot, OpenAI Codex, Gemini CLI, Goose, OpenCode, and about 25 more. It is one folder with no dependencies, under the MIT license.
+
+## What it does
+
+The skill removes the habits that make AI text hard to read: filler words, stacked formatting, em-dashes, vague duty words, and claims that the source never made. Its rules tell the agent to keep every fact, number, condition, and level of certainty of the source, and to add none. The agent does not always manage that, and the example below shows one slip.
+
+<table>
+<tr>
+<th width="50%">Source text</th>
+<th width="50%">With the skill</th>
+</tr>
+<tr>
+<td valign="top">
+
+> Leveraging sqlpipe's robust streaming architecture, you can seamlessly push any Postgres table to S3 as Parquet with minimal configuration overhead. Before getting started, you should ensure that your AWS credentials have been properly configured — this is crucial for avoiding frustrating permission issues down the line. It's worth noting that sqlpipe automatically handles retries, making it easy to run unattended. To kick off a sync, simply run `sqlpipe sync --bucket my-bucket --table orders` and sqlpipe will take care of the rest. If the process fails with `AccessDenied: s3:PutObject`, you'll want to double-check that the IAM role attached to the host allows writes to the bucket, which is a common gotcha for first-time users.
+
+</td>
+<td valign="top">
+
+> You can copy any Postgres table to S3 as a Parquet file with sqlpipe. It needs very little configuration.
+>
+> Before you start, set up your AWS credentials. If you skip this step, you will probably get permission errors later.
+>
+> To start a sync, run this command:
+>
+> ```
+> sqlpipe sync --bucket my-bucket --table orders
+> ```
+>
+> sqlpipe retries automatically, so you can run it without watching it.
+>
+> If the sync fails with `AccessDenied: s3:PutObject`, make sure that the IAM role attached to the host allows writes to the bucket. This is a common problem for first-time users.
+
+</td>
+</tr>
+</table>
+
+The right side is unedited output of version 3.0.0 on claude-sonnet-5-5, the first of three runs of eval case 01 on 2026-11-22. The file is [`evals/results/v3-2026-11-22/step6-contractions-strict-only.json`](evals/results/v3-2026-11-22/step6-contractions-strict-only.json). It adds one hedge. The source gives no likelihood for the permission errors, but the output says "probably". The second run says "may", and the third run states the errors as a sure result. More rewrites are in [`examples/before-after.md`](examples/before-after.md).
 
 ## Install
 
@@ -31,7 +65,7 @@ Any agent, with the [skills CLI](https://github.com/vercel-labs/skills):
 npx skills add AminBlg/SimpleEnglish
 ```
 
-This installs the skill only. It does not install the session hook or the output style below, so setting `outputStyle` to `simple-english:simple-english` without the plugin does nothing. Use the Claude Code plugin for those.
+This installs the skill only. It does not install the session hook or the output style, so the setting `outputStyle: simple-english:simple-english` does nothing without the plugin.
 
 Claude Code plugin, with the session hook and the output style:
 
@@ -39,7 +73,7 @@ Claude Code plugin, with the session hook and the output style:
 claude plugin marketplace add AminBlg/SimpleEnglish && claude plugin install simple-english@simple-english
 ```
 
-The output style is named `simple-english:simple-english`. The short name does not resolve. Select it with `/config` under Output style, or put `{"outputStyle": "simple-english:simple-english"}` in `~/.claude/settings.json`.
+To turn on the output style, select `simple-english:simple-english` with `/config` under Output style, or put `{"outputStyle": "simple-english:simple-english"}` in `~/.claude/settings.json`. The short name does not resolve.
 
 Codex plugin, with the session hook:
 
@@ -48,127 +82,42 @@ codex plugin marketplace add AminBlg/SimpleEnglish
 codex plugin add simple-english@simple-english
 ```
 
-Codex asks you to trust the hook before its first run. The hooks need Node.js. Details in [`src/hooks/README.md`](src/hooks/README.md).
+Codex asks you to trust the hook before its first run. The hooks need Node.js. The details are in [`src/hooks/README.md`](src/hooks/README.md).
 
-No skill support? Paste the rule block of [`prompts/system-prompt.md`](prompts/system-prompt.md) into your system prompt, `AGENTS.md`, or `.cursorrules`. The page ends with a 60-token version for tight budgets.
+If your tool has no skill support, paste the rule block of [`prompts/system-prompt.md`](prompts/system-prompt.md) into your system prompt, `AGENTS.md`, or `.cursorrules`. The page ends with a short version for tight budgets.
 
-Then ask for any technical writing, or say "rewrite this with simple-english".
+## Use
 
-## See it
+With the Claude Code or Codex plugin, the rules are active in every session. With the skill only, ask for technical writing, or say "rewrite this with simple-english".
 
-Left is real, unedited Claude output. Right is the same model with the skill loaded.
+The skill has three levels for documents. Lite is the default.
 
-<table>
-<tr>
-<th width="50%">Without skill</th>
-<th width="50%">With skill</th>
-</tr>
-<tr>
-<td valign="top">
-
-> Leveraging sqlpipe's robust architecture, users can seamlessly synchronize their Postgres tables to S3 with minimal configuration overhead. Before getting started, you should ensure that your AWS credentials have been properly configured — this is crucial for avoiding frustrating permission issues down the line.
-
-</td>
-<td valign="top">
-
-> sqlpipe copies your Postgres tables to S3. It needs one configuration file.
->
-> Before you start, make sure that your AWS credentials are correct. If they are not, S3 rejects the upload with a permission error.
-
-</td>
-</tr>
-</table>
-
-More rewrites in [`examples/before-after.md`](examples/before-after.md): READMEs, runbooks, incident reports, error messages, release notes.
-
-## Levels
-
-The skill has three levels. Lite is the default and is the rule set below. For a document, you can ask for more work:
-
-- `/simple-english full` gets human-written samples of the type of text that you asked for, such as a README, release notes, or a postmortem. The samples come from pages dated before 2022-11-30 and stay on your machine. Scripts then compare the sentence lengths of the draft with the samples, and list the facts that a rewrite lost or added. It needs Python 3 and a network connection for the first sample of each type.
+- `/simple-english full` gets human-written samples of the type of text that you asked for, such as a README, release notes, or a postmortem. The samples come from pages dated before 2022-11-30 and stay on your machine. Scripts then compare the sentence lengths of the draft with the samples, and list the facts that a rewrite lost or added. It needs Python 3, and a network connection for the first sample of each type.
 - `/simple-english ultra` also tests the draft on fresh agents that know nothing of your session, and repairs only the sentences that they could not follow. It costs about three extra agent calls for each document, and it needs a tool that can start agents.
 
-In the tests of 2026-11-29, the full level kept as many facts as the default within one point, and no test measured whether it reads better. The CHANGELOG lists the figures and the known gaps.
+To use the STE dictionary discipline, name STE, ASD-STE100, or compliance in your request. To check a text instead of rewriting it, ask the skill to check it. The report quotes the rule number for each violation.
 
-## Benchmarks
+## How it was tested
 
-Every number below is recomputed from the committed raw files by `python3 evals/check_numbers.py`, which CI runs on every push. All Claude runs: `claude-sonnet-4-6`, low effort, no settings loaded. Judges are Claude models on Claude text, so family bias is possible.
-
-Replies, 8 chat questions with a jargon term each, two runs, [raw files and tables](evals/results/rebuild-2026-09-02/RESULTS.md). Counts are totals over the 16 replies. **95% fewer visible defects** (em-dashes, bold, headers, bullets) with 2.0.1 than with no skill (218 → 11). These counts come from the 2026-09-02 runs of 2.0.1, which still had the five-sentence reply cap that 2.1.0 removed. No run exists yet for 2.1.0 or later. A blind judge preferred 2.0.1 over 2.0.0 in 14 of 16 pairs.
-
-| Condition | words | sentences | em-dashes | bold | headers | bullets |
-|---|---:|---:|---:|---:|---:|---:|
-| no skill | 216 | 16.8 | 62 | 79 | 25 | 52 |
-| 2.0.0 | 184 | 14.4 | 43 | 72 | 4 | 52 |
-| 2.0.1 | 146 | 7.9 | 5 | 2 | 0 | 4 |
-
-On gpt-4.1-mini the same 8 questions went from 23 sentences, 64 bold spans, and 101 bullets per 8 replies. With 2.0.1 they went to 5.2 sentences and zero formatting.
-
-Documents, the 8 sqlpipe writing tasks scored with the STE linter, one run per cell. One run moves by about 0.5 on this model, so read the rows as parity or better, not as a ranking.
-
-| Condition | viol/100w | Reduction |
-|---|---:|---:|
-| no skill | 4.09 | |
-| 1.3.0 | 2.11 | 48% |
-| 2.0.0 | 1.70 | 58% |
-| 2.0.1 | 0.91 | 78% |
-
-The linter history: 81.3% fewer linter violations across 9 Claude models (144 generations, [RESULTS.md](evals/results/RESULTS.md)), plus Pi, opencode, and OpenAI runs in [`evals/results/`](evals/results/). Those numbers reproduce. A [2026-09-02 audit](evals/results/WHY-USELESS-2026-09-02.md) showed that they measure rule obedience, not what a reader sees, which is why 2.0.1 reports the reply counts above.
-
-## The rules
-
-Two registers in [`SKILL.md`](skills/simple-english/SKILL.md). The 53 numbered rules of Issue 9 live in [`rule-catalog.md`](skills/simple-english/references/rule-catalog.md) for check mode and Strict mode.
-
-The reply, every chat answer:
-
-| Rule | What it kills |
-|---|---|
-| Prose by default: a list or a table only for content of that shape, no bold | The wall of formatting around a one-line answer |
-| First sentence answers | The preamble |
-| No em-dashes | The spliced half-thought |
-| Ground each new term or identifier in a few words, use no names made up in the session | Jargon and private labels the reader has to look up |
-| No openers or closers | "Great question!" and "Hope this helps!" |
-
-The document: docs, READMEs, runbooks, error messages, release notes:
-
-| Rule | What it kills |
-|---|---|
-| Split a sentence only when it is hard to follow, keep its "because" or "so", no stacked fragments | The run-on sentence and the choppy one |
-| Condition before command | Trailing "...if the flag is set" that readers execute too late |
-| Simple tenses, active voice | "has been updated", ", making it easy to..." |
-| No should/would. "may", "probably", "usually" stay when the facts are uncertain | Vague duty, without erasing real uncertainty |
-| One word = one meaning, whole document | check/verify/confirm/validate roulette |
-| Keep articles, keep "that" | Telegraph style. STE is short, not terse |
-| No bold lead-ins, no heading over two sentences | Decoration that hides the fact |
-| State the fact, not its importance | "crucial", "robust", "not just X, it is Y" |
-| Keep every source fact, cause, and level of certainty, and add none | Invented hosts, defaults, definitions, and promises |
-| Write in the voice of two human samples (SQLite docs, public domain) | Prose that reads like a rule list |
-
-Two modes. Plain, the default, is all of the above. Strict adds the STE dictionary discipline from [`strict-vocabulary.md`](skills/simple-english/references/strict-vocabulary.md) when you name STE, ASD-STE100, or compliance. The reply stays Plain in every mode.
+The tests, the raw files, and the limits of each figure are in [`evals/results/`](evals/results/README.md). The [CHANGELOG](CHANGELOG.md) records the measured effect of each release.
 
 ## FAQ
 
-Does this make output STE-certified? No. Nothing does, because ASD certifies no tool. Strict mode gets close. Word-level rulings live in the official standard, a [free download](https://www.asd-ste100.org/request.html).
+Does this make output STE-certified? No. Nothing does, because ASD certifies no tool. Strict mode gets close. Word-level rulings are in the official standard, a [free download](https://www.asd-ste100.org/request.html).
 
-Will my docs sound robotic? They will sound like Airbus manuals: flat and impossible to misread. For docs that is the whole point. Keep your voice for your blog.
+Why not just prompt "write clearly"? "Clearly" is an opinion. "Keep every source fact and add none" is a rule that an agent can follow and a test can check.
 
-Why not just prompt "write clearly"? "Clearly" is an opinion. "Keep every source fact and add none" is a spec. Agents follow specs.
+Why a standard from 1983? It is maintained (Issue 9, January 2025), numbered, and testable. Its rules also go against most AI writing habits.
 
-Why a 40-year-old aerospace standard? It is maintained (Issue 9, January 2025), numbered, and testable. It is also a near-perfect negative of every AI writing tell.
-
-How was it built? Against the primary Issue 9 text, not summaries. A community audit ([#4](https://github.com/AminBlg/SimpleEnglish/issues/4)) checked the vocabulary tables against the dictionary. Scenarios and recorded results: [`evals/pressure-tests.md`](evals/pressure-tests.md).
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/chart?repos=AminBlg/SimpleEnglish&type=date&legend=top-left)](https://www.star-history.com/?repos=AminBlg%2FSimpleEnglish&type=date&legend=top-left)
-
-## Word-choice linter
-
-`evals/ste_lint.py` measures the mechanical rules and cannot see word choice. [`tools/ste-dictionary/`](tools/ste-dictionary/README.md) holds an extractor that builds the word lists from your own copy of the free Issue 9 PDF. A linter reads them. The repository ships the tool and no dictionary content, because the standard forbids reproduction without written authority from ASD.
+How was it built? Against the primary Issue 9 text, not summaries. A community audit ([#4](https://github.com/AminBlg/SimpleEnglish/issues/4)) checked the vocabulary tables against the dictionary. [`tools/ste-dictionary/`](tools/ste-dictionary/README.md) builds the word lists from your own copy of the free PDF, because the standard forbids reproduction without written authority from ASD.
 
 ## Contributing
 
 Open an issue for questions and bug reports. Pull requests are welcome. A change that moves a published number ships the raw files with it, and `python3 evals/check_numbers.py` must pass. Run `python3 evals/ste_lint.py --self-test` before you push. Say in the PR whether an agent wrote the code, and do not add attribution trailers.
+
+## Star history
+
+[![Star History Chart](https://api.star-history.com/chart?repos=AminBlg/SimpleEnglish&type=date&legend=top-left)](https://www.star-history.com/?repos=AminBlg%2FSimpleEnglish&type=date&legend=top-left)
 
 ## License
 
