@@ -4,9 +4,10 @@
 PostToolUse (Write|Edit on a .md file): lint the file with evals/ste_lint.py.
 After an Edit, keep only the hits on the lines of the new text, so an edit
 to an old document does not report violations that the edit did not write.
-When there are hits, print the offending text and line number for each hit
-(capped at MAX_HOOK_HITS) to stderr and exit 2 so the model sees it. Exit 2
-on PostToolUse is advisory: the tool already ran. Agent-internal
+When there are hits, pass the offending text and line number for each hit
+(capped at MAX_HOOK_HITS) to the model as additionalContext and exit 0.
+Exit 2 would make Claude Code show a "hook blocking error" to the user,
+although the tool already ran. Agent-internal
 Markdown, such as memory files under the Claude configuration directory, is
 skipped. The writing rules do not govern it, and a summary of its
 violations only spends tokens. Set SIMPLE_ENGLISH_LINT_EXCLUDE to skip more
@@ -200,8 +201,9 @@ def post_tool_use(event):
     if len(detail) > MAX_HOOK_HITS:
         lines.append(f"  and {len(detail) - MAX_HOOK_HITS} more hit(s).")
     lines.append(f"Fix these hits in {where}, then continue.")
-    sys.stderr.write("\n".join(lines) + "\n")
-    return 2
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
+    return 0
 
 
 def stop(event):

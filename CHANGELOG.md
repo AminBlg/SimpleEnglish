@@ -2,6 +2,14 @@
 
 Each entry names the version, the date, and the measured effect where one exists.
 
+## Unreleased
+
+- Changed: the PostToolUse file hook passes its hits to the model as
+  `additionalContext` and exits with code 0. Before, it printed them to
+  stderr and exited with code 2, which Claude Code shows to the user as a
+  "hook blocking error" after every Markdown write with a hit. The model
+  gets the same text as before (#58).
+
 ## 3.0.0, 2026-11-22
 
 - Added, 2026-11-29: three levels. Lite is the existing rule set and stays

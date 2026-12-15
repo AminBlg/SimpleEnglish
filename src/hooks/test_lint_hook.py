@@ -9,6 +9,17 @@ def run(event, env=None):
                        env={**os.environ, **CLEAN, **(env or {})})
     return r.returncode, r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
 
+def lint(event, env=None):
+    """Run a PostToolUse event. The hook must exit 0 and write nothing to stderr.
+    Return the report that it passes to the model, or "" when it stays silent."""
+    code, out, err = run(event, env)
+    assert code == 0 and err == "", (code, out, err)
+    if not out.strip():
+        return ""
+    output = json.loads(out)["hookSpecificOutput"]
+    assert output["hookEventName"] == "PostToolUse", output
+    return output["additionalContext"]
+
 def write_slop(directory, name="notes.md"):
     path = pathlib.Path(directory, name)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -20,45 +31,45 @@ def post(path, **event):
 
 def test_post_tool_use_flags_a_slop_markdown_file():
     with tempfile.TemporaryDirectory() as d:
-        code, out, err = run(post(write_slop(d)))
-    assert code == 2 and "STE violations" in err, (code, err)
+        report = lint(post(write_slop(d)))
+    assert "STE violations" in report, report
 
 def test_post_tool_use_prints_the_offending_text_and_line_number():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "notes.md")
         path.write_text("# Title\n\nYou should check this. It has been done.\n", encoding="utf-8")
-        code, out, err = run(post(str(path)))
-    assert code == 2, (code, err)
-    assert "line 3, banned_modal: should" in err, err
-    assert "line 3, perfect_tense: has been" in err, err
+        report = lint(post(str(path)))
+    assert report, report
+    assert "line 3, banned_modal: should" in report, report
+    assert "line 3, perfect_tense: has been" in report, report
 
 def test_post_tool_use_skips_tilde_code_and_keeps_the_following_line_number():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "notes.md")
         path.write_text("~~~sh\nshould; utilize\n~~~\nYou should restart.\n", encoding="utf-8")
-        code, _, err = run(post(str(path)))
-    assert code == 2 and "1 STE violations" in err, (code, err)
-    assert "line 4, banned_modal: should" in err, err
+        report = lint(post(str(path)))
+    assert "1 STE violations" in report, report
+    assert "line 4, banned_modal: should" in report, report
 
 def test_post_tool_use_ignores_dashes_in_link_targets():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "notes.md")
         path.write_text("Read [[Release Notes - Draft]] and [the guide](docs/Setup - Linux.md) first.\n", encoding="utf-8")
-        code, out, err = run(post(str(path)))
-    assert code == 0, (code, err)
+        report = lint(post(str(path)))
+    assert report == "", report
 
 def test_post_tool_use_ignores_clean_file_and_non_markdown():
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write("Run the migration. Then restart the service.\n"); path = f.name
-    assert run({"hook_event_name": "PostToolUse", "tool_input": {"file_path": path}})[0] == 0
-    assert run({"hook_event_name": "PostToolUse", "tool_input": {"file_path": "/tmp/x.py"}})[0] == 0
+    assert not lint({"hook_event_name": "PostToolUse", "tool_input": {"file_path": path}})
+    assert not lint({"hook_event_name": "PostToolUse", "tool_input": {"file_path": "/tmp/x.py"}})
 
 def test_post_tool_use_allows_long_sentences_and_real_hedges():
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write("If the import stops, the row probably has a bad date, and later rows may depend on it, "
                 "so fix that row first and then run the import again from the top of the file.\n"); path = f.name
-    code, out, err = run({"hook_event_name": "PostToolUse", "tool_input": {"file_path": path}})
-    assert code == 0, err
+    report = lint({"hook_event_name": "PostToolUse", "tool_input": {"file_path": path}})
+    assert report == "", report
 
 def test_post_tool_use_skips_korean_sentences_and_lints_english_lines():
     sys.path.insert(0, str(HERE.parent.parent / "evals"))
@@ -66,67 +77,67 @@ def test_post_tool_use_skips_korean_sentences_and_lints_english_lines():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "notes.md")
         path.write_text(KOREAN_FIXTURE, encoding="utf-8")
-        assert run(post(str(path)))[0] == 0
+        assert not lint(post(str(path)))
         path.write_text(KOREAN_FIXTURE + "\nYou should restart it.\n", encoding="utf-8")
-        code, out, err = run(post(str(path)))
-    assert code == 2 and "has 1 STE violations" in err and "line 7, banned_modal: should" in err, (code, err)
+        report = lint(post(str(path)))
+    assert "has 1 STE violations" in report and "line 7, banned_modal: should" in report, report
 
 def test_post_tool_use_leaves_contractions_to_strict_mode():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "notes.md")
         path.write_text("Run the migration. It's safe to run twice.\n", encoding="utf-8")
-        assert run(post(str(path)))[0] == 0
+        assert not lint(post(str(path)))
         path.write_text("It's done. You should check the log.\n", encoding="utf-8")
-        code, out, err = run(post(str(path)))
-    assert code == 2 and "banned_modal: should" in err and "contraction" not in err, (code, err)
+        report = lint(post(str(path)))
+    assert "banned_modal: should" in report and "contraction" not in report, report
 
 def test_post_tool_use_skips_the_claude_config_dir():
     with tempfile.TemporaryDirectory() as d:
         path = write_slop(pathlib.Path(d, "projects", "repo", "memory"), "MEMORY.md")
-        assert run(post(path))[0] == 2, "a memory file outside any config dir still lints"
-        assert run(post(path), env={"CLAUDE_CONFIG_DIR": d})[0] == 0
+        assert lint(post(path)), "a memory file outside any config dir still lints"
+        assert not lint(post(path), env={"CLAUDE_CONFIG_DIR": d})
 
 def test_post_tool_use_skips_a_dot_claude_directory():
     with tempfile.TemporaryDirectory() as d:
-        assert run(post(write_slop(pathlib.Path(d, ".claude", "agent-memory", "reviewer"), "MEMORY.md")))[0] == 0
+        assert not lint(post(write_slop(pathlib.Path(d, ".claude", "agent-memory", "reviewer"), "MEMORY.md")))
 
 def test_post_tool_use_honours_the_exclude_globs():
     with tempfile.TemporaryDirectory() as d:
         path = write_slop(d)
-        assert run(post(path))[0] == 2
+        assert lint(post(path))
         globs = os.pathsep.join(["~/no-such-file.md", f"{d}/*.md"])
-        assert run(post(path), env={"SIMPLE_ENGLISH_LINT_EXCLUDE": globs})[0] == 0
+        assert not lint(post(path), env={"SIMPLE_ENGLISH_LINT_EXCLUDE": globs})
 
 def test_post_tool_use_resolves_a_relative_path_against_the_event_cwd():
     with tempfile.TemporaryDirectory() as d:
         write_slop(d)
-        assert run(post("notes.md", cwd=d))[0] == 2
+        assert lint(post("notes.md", cwd=d))
 
 def test_post_tool_use_lints_a_path_that_escapes_a_dot_claude_directory():
     with tempfile.TemporaryDirectory() as d:
         write_slop(d)
         pathlib.Path(d, ".claude").mkdir()
-        assert run(post(str(pathlib.Path(d, ".claude", "..", "notes.md"))))[0] == 2
+        assert lint(post(str(pathlib.Path(d, ".claude", "..", "notes.md"))))
 
 def test_post_tool_use_skips_a_symlink_into_a_dot_claude_directory():
     with tempfile.TemporaryDirectory() as d:
         link = pathlib.Path(d, "notes.md")
         link.symlink_to(write_slop(pathlib.Path(d, ".claude"), "MEMORY.md"))
-        assert run(post(str(link)))[0] == 0
+        assert not lint(post(str(link)))
 
 def test_post_tool_use_skips_a_symlinked_dot_claude_directory():
     with tempfile.TemporaryDirectory() as d:
         write_slop(pathlib.Path(d, "dotfiles"), "MEMORY.md")
         pathlib.Path(d, ".claude").symlink_to(pathlib.Path(d, "dotfiles"))
-        assert run(post(str(pathlib.Path(d, ".claude", "MEMORY.md"))))[0] == 0
+        assert not lint(post(str(pathlib.Path(d, ".claude", "MEMORY.md"))))
 
 def test_post_tool_use_matches_a_glob_through_a_symlinked_directory():
     with tempfile.TemporaryDirectory() as d:
         write_slop(pathlib.Path(d, "store"))
         pathlib.Path(d, "notes").symlink_to(pathlib.Path(d, "store"))
         path = str(pathlib.Path(d, "notes", "notes.md"))
-        assert run(post(path))[0] == 2
-        assert run(post(path), env={"SIMPLE_ENGLISH_LINT_EXCLUDE": f"{d}/notes/*"})[0] == 0
+        assert lint(post(path))
+        assert not lint(post(path), env={"SIMPLE_ENGLISH_LINT_EXCLUDE": f"{d}/notes/*"})
 
 def test_stop_flags_slop_reply_and_never_blocks():
     long = "Great question! " + "This is a robust sentence. " * 7 + "I hope this helps!"
@@ -176,9 +187,9 @@ def test_post_tool_use_reads_utf8_paths_with_a_legacy_stdin_encoding():
     with tempfile.TemporaryDirectory() as d:
         cwd = pathlib.Path(d, "\u4e2d\u6587")
         write_slop(cwd)
-        code, out, err = run(post("notes.md", cwd=str(cwd)),
+        report = lint(post("notes.md", cwd=str(cwd)),
                              env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
-    assert code == 2 and "STE violations" in err, (code, out, err)
+    assert "STE violations" in report, report
 
 def test_invalid_utf8_event_exits_zero_without_output():
     r = subprocess.run([sys.executable, str(HOOK)], input=b'\xff', capture_output=True,
@@ -196,47 +207,47 @@ def test_edit_ignores_old_hits_outside_the_new_text():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text(OLD_DOC + "Run the tests.\n", encoding="utf-8")
-        code, _, err = run(edit(str(path), "Run the tests."))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit(str(path), "Run the tests."))
+    assert report == "", report
 
 def test_edit_reports_hits_in_the_new_text_with_file_line_numbers():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text(OLD_DOC + "Run the tests.\nYou should restart it.\n", encoding="utf-8")
-        code, _, err = run(edit(str(path), "Run the tests.\nYou should restart it."))
-    assert code == 2, (code, err)
-    assert "line 6, banned_modal: should" in err, err
-    assert "line 1" not in err and "line 3" not in err, err
-    assert "in the text you just wrote" in err, err
+        report = lint(edit(str(path), "Run the tests.\nYou should restart it."))
+    assert report, report
+    assert "line 6, banned_modal: should" in report, report
+    assert "line 1" not in report and "line 3" not in report, report
+    assert "in the text you just wrote" in report, report
 
 def test_edit_inside_a_code_fence_reports_nothing():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("Run the build.\n\n```bash\nmake clean; make all\n```\n", encoding="utf-8")
-        code, _, err = run(edit(str(path), "make clean; make all"))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit(str(path), "make clean; make all"))
+    assert report == "", report
 
 def test_edit_that_deletes_text_reports_nothing():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text(OLD_DOC, encoding="utf-8")
-        code, _, err = run(edit(str(path), ""))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit(str(path), ""))
+    assert report == "", report
 
 def test_edit_with_replace_all_checks_every_copy():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("You should go.\n\nIt has been done.\n\nYou should go.\n", encoding="utf-8")
-        code, _, err = run(edit(str(path), "You should go.", replace_all=True))
-    assert code == 2 and "line 1, banned_modal" in err and "line 5, banned_modal" in err, err
-    assert "line 3" not in err, err
+        report = lint(edit(str(path), "You should go.", replace_all=True))
+    assert "line 1, banned_modal" in report and "line 5, banned_modal" in report, report
+    assert "line 3" not in report, report
 
 def test_edit_text_not_in_the_file_falls_back_to_the_whole_file():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text(OLD_DOC, encoding="utf-8")
-        code, _, err = run(edit(str(path), "Text that is not there."))
-    assert code == 2 and "line 3, perfect_tense" in err and "Fix these hits in the file" in err, err
+        report = lint(edit(str(path), "Text that is not there."))
+    assert "line 3, perfect_tense" in report and "Fix these hits in the file" in report, report
 
 def edit_with_patch(path, new_string, new_start, rows):
     event = edit(path, new_string)
@@ -248,66 +259,66 @@ def test_edit_patch_picks_the_copy_that_the_edit_wrote():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("You should go.\n\nIt is done.\n\nYou should go.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "You should go.", 4, [" ", "-Go.", "+You should go."]))
-    assert code == 2 and "line 5, banned_modal" in err and "line 1" not in err, err
+        report = lint(edit_with_patch(str(path), "You should go.", 4, [" ", "-Go.", "+You should go."]))
+    assert "line 5, banned_modal" in report and "line 1" not in report, report
 
 def test_edit_patch_ignores_old_text_next_to_a_short_new_string():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("You should simply restart and leverage it.\n\nPlease restart the worker.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "restart", 3, ["-Please stop the worker.", "+Please restart the worker."]))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit_with_patch(str(path), "restart", 3, ["-Please stop the worker.", "+Please restart the worker."]))
+    assert report == "", report
 
 def test_edit_patch_that_only_deletes_reports_nothing():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text(OLD_DOC, encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "", 2, [" ", "-Old line."]))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit_with_patch(str(path), "", 2, [" ", "-Old line."]))
+    assert report == "", report
 
 def test_edit_on_the_second_line_of_a_wrapped_sentence_keeps_its_sentence_hit():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("Restart the worker on the main\nnode if it hangs for a minute.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "node if it hangs for a minute.", 1,
+        report = lint(edit_with_patch(str(path), "node if it hangs for a minute.", 1,
                                            [" Restart the worker on the main", "-node.", "+node if it hangs for a minute."]))
-    assert code == 2 and "line 1, trailing_condition" in err, err
+    assert "line 1, trailing_condition" in report, report
 
 def test_edit_to_one_list_item_ignores_the_items_above_it():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("Steps:\n- Restart the worker process if it hangs.\n- Delete the cache folder when it is full.\n"
                         "- Run the long tests if the build passes.\n- Open the report.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "- Open the report.", 5, ["-- Open the log.", "+- Open the report."]))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit_with_patch(str(path), "- Open the report.", 5, ["-- Open the log.", "+- Open the report."]))
+    assert report == "", report
 
 def test_edit_under_a_heading_ignores_the_heading_section_above():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("# Title\nRestart the worker process if it hangs.\nOpen the report.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "Open the report.", 3, ["-Open the log.", "+Open the report."]))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit_with_patch(str(path), "Open the report.", 3, ["-Open the log.", "+Open the report."]))
+    assert report == "", report
 
 def test_edit_patch_past_the_end_of_the_file_does_not_crash():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("Run the tests.\n", encoding="utf-8")
-        code, _, err = run(edit_with_patch(str(path), "Run the tests.", 50, ["+Run the tests."]))
-    assert code == 0 and "Traceback" not in err, (code, err)
+        report = lint(edit_with_patch(str(path), "Run the tests.", 50, ["+Run the tests."]))
+    assert report == "", report
 
 def test_edit_without_patch_ignores_the_line_after_a_trailing_newline():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("Run the tests.\nYou should simply leverage it.\n", encoding="utf-8")
-        code, _, err = run(edit(str(path), "Run the tests.\n"))
-    assert code == 0 and err == "", (code, err)
+        report = lint(edit(str(path), "Run the tests.\n"))
+    assert report == "", report
 
 def test_edit_without_patch_reports_the_whole_file_when_the_text_repeats():
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d, "doc.md")
         path.write_text("You should go.\n\nYou should go.\n", encoding="utf-8")
-        code, _, err = run(edit(str(path), "You should go."))
-    assert code == 2 and "in the file you just wrote" in err and "line 1" in err and "line 3" in err, err
+        report = lint(edit(str(path), "You should go."))
+    assert "in the file you just wrote" in report and "line 1" in report and "line 3" in report, report
 
 def test_garbage_stdin_exits_zero():
     r = subprocess.run([sys.executable, str(HOOK)], input="not json", capture_output=True, text=True)
