@@ -2,8 +2,16 @@
 
 Each entry names the version, the date, and the measured effect where one exists.
 
-## Unreleased
+## 3.0.1, 2026-12-15
 
+- Changed: the Stop hook no longer shows its reply check to the user as a
+  system message. It saves the problems with the last reply (em-dash, bold,
+  slop word, filler opener or closer) for the session in the temp dir. When
+  the user sends the next prompt, a new UserPromptSubmit hook passes them to
+  the model as `additionalContext` and deletes them. So the model hears about
+  a reply one turn late, and the user sees nothing. A clean reply deletes
+  saved problems. Stop `additionalContext` was not used, because Claude Code
+  then makes Claude take another turn and shows the text to the user.
 - Changed: the PostToolUse file hook passes its hits to the model as
   `additionalContext` and exits with code 0. Before, it printed them to
   stderr and exited with code 2, which Claude Code shows to the user as a

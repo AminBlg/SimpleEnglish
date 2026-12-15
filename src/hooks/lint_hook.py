@@ -13,9 +13,17 @@ skipped. The writing rules do not govern it, and a summary of its
 violations only spends tokens. Set SIMPLE_ENGLISH_LINT_EXCLUDE to skip more
 paths.
 
-Stop: read `last_assistant_message`, check the reply register (no bold and
-no em-dashes), and return a systemMessage only when the reply
-breaks it. Always exit 0, so the session never loops.
+Stop: read `last_assistant_message` and check the reply register (no bold,
+no em-dashes, no slop words, no filler opener or closer). Print nothing. When
+the reply breaks the register, save the problems for this session in the
+temp dir. A clean reply deletes any saved problems. A systemMessage would show
+the check to the user, and Stop additionalContext would force another turn.
+
+UserPromptSubmit: pass the saved problems to the model as additionalContext,
+which the user does not see, and delete them. So the model hears about its
+last reply when the user sends the next prompt.
+
+Every event exits 0, so the session never loops or blocks.
 """
 import fnmatch
 import json
@@ -23,6 +31,7 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -39,6 +48,8 @@ CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
 DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
 # These hits carry the line where their sentence starts, not the line of the word.
 SENTENCE_HITS = {"trailing_condition", "sentence_over_limit"}
+PENDING_DIR = "simple-english-reply-check"
+UNSAFE_ID = re.compile(r"[^A-Za-z0-9_-]")
 
 
 def current_rule(hit):
@@ -223,8 +234,36 @@ def stop(event):
         problems.append("a filler opener")
     if CLOSERS.search(reply):
         problems.append("a filler closer")
+    path = pending_path(event)
+    if path is None:
+        return 0
     if problems:
-        print(json.dumps({"systemMessage": "simple-english reply check: " + "; ".join(problems) + "."}))
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        path.write_text("simple-english reply check of your last reply: " + "; ".join(problems) + ".",
+                        encoding="utf-8")
+    else:
+        path.unlink(missing_ok=True)
+    return 0
+
+
+def pending_path(event):
+    session = event.get("session_id")
+    if not isinstance(session, str) or not session:
+        return None
+    # The session id names a file, so it must not carry a path.
+    return pathlib.Path(tempfile.gettempdir(), PENDING_DIR, UNSAFE_ID.sub("_", session) + ".txt")
+
+
+def user_prompt_submit(event):
+    path = pending_path(event)
+    if path is None:
+        return 0
+    try:
+        note = path.read_text(encoding="utf-8")
+    except OSError:
+        return 0
+    path.unlink(missing_ok=True)
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": note}}))
     return 0
 
 
@@ -240,6 +279,8 @@ def main():
             return post_tool_use(event)
         if name == "Stop":
             return stop(event)
+        if name == "UserPromptSubmit":
+            return user_prompt_submit(event)
     except Exception:  # noqa: BLE001  advisory hook: a crash must never block or loop the session
         return 0
     return 0

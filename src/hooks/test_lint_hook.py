@@ -1,7 +1,10 @@
-import json, os, pathlib, subprocess, sys, tempfile
+import atexit, json, os, pathlib, shutil, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 HOOK = HERE / "lint_hook.py"
-CLEAN = {"CLAUDE_CONFIG_DIR": "/nonexistent/claude-config", "SIMPLE_ENGLISH_LINT_EXCLUDE": ""}
+# The Stop hook keeps a pending reply check in the temp dir, so each run gets its own.
+STATE = tempfile.mkdtemp(prefix="se-hook-test-")
+atexit.register(shutil.rmtree, STATE, True)
+CLEAN = {"CLAUDE_CONFIG_DIR": "/nonexistent/claude-config", "SIMPLE_ENGLISH_LINT_EXCLUDE": "", "TMPDIR": STATE}
 SLOP = "You should simply leverage the robust tool, making it seamless.\n"
 
 def run(event, env=None):
@@ -18,6 +21,22 @@ def lint(event, env=None):
         return ""
     output = json.loads(out)["hookSpecificOutput"]
     assert output["hookEventName"] == "PostToolUse", output
+    return output["additionalContext"]
+
+def reply_check(reply, env=None, session="test-session", next_session=None):
+    """Run Stop on a reply, then UserPromptSubmit. Stop must print nothing.
+    Return what UserPromptSubmit passes to the model, or "" when it stays silent."""
+    code, out, err = run({"hook_event_name": "Stop", "session_id": session, "last_assistant_message": reply}, env)
+    assert code == 0 and out == "" and err == "", (code, out, err)
+    return prompt_context(next_session or session, env)
+
+def prompt_context(session, env=None):
+    code, out, err = run({"hook_event_name": "UserPromptSubmit", "session_id": session, "prompt": "next"}, env)
+    assert code == 0 and err == "", (code, out, err)
+    if not out.strip():
+        return ""
+    output = json.loads(out)["hookSpecificOutput"]
+    assert output["hookEventName"] == "UserPromptSubmit", output
     return output["additionalContext"]
 
 def write_slop(directory, name="notes.md"):
@@ -139,49 +158,62 @@ def test_post_tool_use_matches_a_glob_through_a_symlinked_directory():
         assert lint(post(path))
         assert not lint(post(path), env={"SIMPLE_ENGLISH_LINT_EXCLUDE": f"{d}/notes/*"})
 
-def test_stop_flags_slop_reply_and_never_blocks():
+def test_stop_passes_the_check_to_the_next_prompt_and_shows_nothing():
     long = "Great question! " + "This is a robust sentence. " * 7 + "I hope this helps!"
-    code, out, err = run({"hook_event_name": "Stop", "last_assistant_message": long})
-    assert code == 0 and "systemMessage" in out, (code, out)
-    msg = json.loads(out)["systemMessage"]
-    assert "opener" in msg and "closer" in msg and "slop" in msg, msg
+    ctx = reply_check(long)
+    assert "opener" in ctx and "closer" in ctx and "slop" in ctx, ctx
+
+def test_stop_check_reaches_the_model_once():
+    assert "em-dash" in reply_check("The build failed \u2014 retry it.")
+    assert prompt_context("test-session") == ""
+
+def test_a_clean_reply_clears_a_pending_check():
+    code, out, err = run({"hook_event_name": "Stop", "session_id": "s2", "last_assistant_message": "It failed \u2014 retry."})
+    assert code == 0 and out == "", (code, out)
+    assert reply_check("The build failed. Run it again.", session="s2") == ""
+
+def test_stop_check_stays_in_its_own_session():
+    assert reply_check("The build failed \u2014 retry it.", session="s3", next_session="s4") == ""
+    assert "em-dash" in prompt_context("s3")
+
+def test_stop_without_a_session_id_stays_silent():
+    code, out, err = run({"hook_event_name": "Stop", "last_assistant_message": "It failed \u2014 retry."})
+    assert code == 0 and out == "" and err == "", (code, out, err)
+
+def test_a_session_id_cannot_leave_the_state_dir():
+    assert "em-dash" in reply_check("It failed \u2014 retry.", session="../../escape")
+    assert not pathlib.Path(STATE).parent.joinpath("escape").exists()
+    assert all(p.parent.parent == pathlib.Path(STATE) for p in pathlib.Path(STATE).rglob("*") if p.is_file())
 
 def test_stop_does_not_count_sentences():
     """The reply register has no sentence cap since 2.1.0. Length alone is not a defect."""
     reply = " ".join(f"The step {i} runs." for i in range(20))
-    code, out, err = run({"hook_event_name": "Stop", "last_assistant_message": reply})
-    assert code == 0 and out.strip() == "", (code, out)
+    assert reply_check(reply) == ""
 
 def test_stop_is_silent_on_a_good_reply():
-    code, out, err = run({"hook_event_name": "Stop", "last_assistant_message": "The build failed because the disk was full. Free 2 GB and run it again."})
-    assert code == 0 and out.strip() == "", (code, out)
+    assert reply_check("The build failed because the disk was full. Free 2 GB and run it again.") == ""
 
 def test_stop_ignores_tilde_fenced_code():
-    reply = "~~~md\n**Example** — utilize the robust tool.\n~~~\nPlain reply."
-    code, out, _ = run({"hook_event_name": "Stop", "last_assistant_message": reply})
-    assert code == 0 and out.strip() == "", (code, out)
+    assert reply_check("~~~md\n**Example** \u2014 utilize the robust tool.\n~~~\nPlain reply.") == ""
 
 def test_stop_does_not_invent_dashes_when_stdin_uses_a_legacy_encoding():
     # The UTF-8 bytes for this CJK text contain 0x96, an en-dash in cp1252.
     reply = "The fix is ready. \u4e2d\u6587."
     for encoding in ("cp1252", "utf-8"):
-        code, out, err = run({"hook_event_name": "Stop", "last_assistant_message": reply},
-                             env={"PYTHONIOENCODING": encoding, "PYTHONUTF8": "0"})
-        assert code == 0 and out.strip() == "" and err == "", (encoding, code, out, err)
+        assert reply_check(reply, env={"PYTHONIOENCODING": encoding, "PYTHONUTF8": "0"}) == "", encoding
 
 def test_stop_still_detects_a_real_dash_with_a_legacy_stdin_encoding():
     reply = "The build failed \u2014 retry it."
     for encoding in ("cp1252", "utf-8"):
-        code, out, err = run({"hook_event_name": "Stop", "last_assistant_message": reply},
-                             env={"PYTHONIOENCODING": encoding, "PYTHONUTF8": "0"})
-        assert code == 0 and out, (encoding, code, out, err)
-        assert "1 em-dash(s)" in json.loads(out)["systemMessage"], (encoding, out)
+        ctx = reply_check(reply, env={"PYTHONIOENCODING": encoding, "PYTHONUTF8": "0"})
+        assert "1 em-dash(s)" in ctx, (encoding, ctx)
 
 def test_stop_still_reads_ascii_escaped_json_with_a_legacy_stdin_encoding():
-    event = {"hook_event_name": "Stop", "last_assistant_message": "The build failed \u2014 retry it."}
+    event = {"hook_event_name": "Stop", "session_id": "s5", "last_assistant_message": "The build failed \u2014 retry it."}
     r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(event).encode("ascii"), capture_output=True,
-                       env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
-    assert r.returncode == 0 and b"1 em-dash(s)" in r.stdout and r.stderr == b"", r
+                       env={**os.environ, **CLEAN, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+    assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"", r
+    assert "1 em-dash(s)" in prompt_context("s5")
 
 def test_post_tool_use_reads_utf8_paths_with_a_legacy_stdin_encoding():
     with tempfile.TemporaryDirectory() as d:
