@@ -15,7 +15,7 @@ No step here asks a model which version is better written. Models are poor judge
 5. Grade the answers against your own. A wrong answer or an "I don't know" points at the sentence that carries that fact. Add each sentence that the notes agent quoted under UNSURE. Add the first sentence that uses each of its UNKNOWN WORDS.
 6. Drop an item that only asks for a fact, a reason, or a number that the source does not give. For a rewrite, list such a term at the end under "Not explained in the source".
 7. Repair only the sentences that are left. Restate a sentence or join it to its neighbor. Do not turn one sentence into several short ones. Change nothing else in the draft.
-8. Run the guard: `python3 scripts/factdiff.py --unchanged - --allowed N,N`, with the numbers of the sentences that you repaired. Put the draft on standard input, then a line of `=====`, then the repaired text. If the guard reports another sentence, restore that sentence.
+8. Run the guard: `python3 scripts/factdiff.py --unchanged - --allowed N,N`, with the numbers of the sentences that you repaired. Put the draft on standard input, then a line of `=====`, then the repaired text. If the guard reports a changed sentence, restore it. If it reports an added sentence, delete it.
 9. For a rewrite, start a third fresh agent with the source, the repaired text, and the fidelity brief below. Fix only the sentences that it lists. If it reports a claim that the source does not make, remove that claim.
 10. Stop. Run steps 3 to 8 a second time only if the first round led to a repair, and never run a third round.
 
