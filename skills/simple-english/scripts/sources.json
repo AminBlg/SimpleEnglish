@@ -1,0 +1,277 @@
+{
+ "cutoff": "2022-11-30",
+ "note": "Addresses and lookup recipes only. No sample text is stored here.",
+ "aliases": {
+  "blog post": "blog",
+  "blogpost": "blog",
+  "post": "blog",
+  "article": "blog",
+  "opinion": "essay",
+  "opinion-essay": "essay",
+  "opinion essay": "essay",
+  "readme": "readme",
+  "documentation": "readme",
+  "release notes": "release-notes",
+  "releasenotes": "release-notes",
+  "changelog": "release-notes",
+  "incident report": "postmortem",
+  "incident": "postmortem",
+  "post-mortem": "postmortem",
+  "how to": "how-to",
+  "howto": "how-to",
+  "guide": "how-to",
+  "tutorial": "how-to",
+  "product announcement": "announcement",
+  "newsletter": "announcement",
+  "release announcement": "announcement",
+  "e-mail": "email",
+  "mail": "email",
+  "news article": "news",
+  "press release": "news"
+ },
+ "types": {
+  "blog": {
+   "candidates": [
+    {
+     "id": "joel-leaky",
+     "kind": "wayback",
+     "url": "https://www.joelonsoftware.com/2002/11/11/the-law-of-leaky-abstractions/"
+    },
+    {
+     "id": "jvns-compose",
+     "kind": "wayback",
+     "url": "https://jvns.ca/blog/2021/01/04/docker-compose-is-nice/"
+    },
+    {
+     "id": "kalzumeus-salary",
+     "kind": "wayback",
+     "url": "https://www.kalzumeus.com/2012/01/23/salary-negotiation/"
+    },
+    {
+     "id": "go-1-18",
+     "kind": "wayback",
+     "url": "https://go.dev/blog/go1.18"
+    }
+   ]
+  },
+  "essay": {
+   "candidates": [
+    {
+     "id": "pg-startupideas",
+     "kind": "wayback",
+     "url": "http://paulgraham.com/startupideas.html"
+    },
+    {
+     "id": "norvig-21-days",
+     "kind": "wayback",
+     "url": "http://norvig.com/21-days.html"
+    },
+    {
+     "id": "pg-growth",
+     "kind": "wayback",
+     "url": "http://www.paulgraham.com/growth.html"
+    },
+    {
+     "id": "esr-cathedral",
+     "kind": "wayback",
+     "url": "http://www.catb.org/~esr/writings/cathedral-bazaar/cathedral-bazaar/"
+    },
+    {
+     "id": "pg-good",
+     "kind": "wayback",
+     "url": "http://www.paulgraham.com/good.html"
+    }
+   ]
+  },
+  "readme": {
+   "candidates": [
+    {
+     "id": "ripgrep-readme",
+     "kind": "github_file",
+     "repo": "BurntSushi/ripgrep",
+     "path": "README.md",
+     "format": "md"
+    },
+    {
+     "id": "fzf-readme",
+     "kind": "github_file",
+     "repo": "junegunn/fzf",
+     "path": "README.md",
+     "format": "md"
+    },
+    {
+     "id": "fd-readme",
+     "kind": "github_file",
+     "repo": "sharkdp/fd",
+     "path": "README.md",
+     "format": "md"
+    },
+    {
+     "id": "requests-readme",
+     "kind": "github_file",
+     "repo": "psf/requests",
+     "path": "README.md",
+     "format": "md"
+    }
+   ]
+  },
+  "release-notes": {
+   "keep_lists": true,
+   "max_per_candidate": 2,
+   "candidates": [
+    {
+     "id": "ripgrep-releases",
+     "kind": "github_releases",
+     "repo": "BurntSushi/ripgrep",
+     "page": 1
+    },
+    {
+     "id": "fd-releases",
+     "kind": "github_releases",
+     "repo": "sharkdp/fd",
+     "page": 1
+    },
+    {
+     "id": "cli-releases",
+     "kind": "github_releases",
+     "repo": "cli/cli",
+     "page": 3
+    }
+   ]
+  },
+  "postmortem": {
+   "candidates": [
+    {
+     "id": "github-oct21",
+     "kind": "wayback",
+     "url": "https://github.blog/2018-10-30-oct21-post-incident-analysis/"
+    },
+    {
+     "id": "cloudflare-jul2",
+     "kind": "wayback",
+     "url": "https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/"
+    },
+    {
+     "id": "aws-s3-2017",
+     "kind": "wayback",
+     "url": "https://aws.amazon.com/message/41926/"
+    },
+    {
+     "id": "facebook-2021",
+     "kind": "wayback",
+     "url": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/"
+    }
+   ]
+  },
+  "how-to": {
+   "candidates": [
+    {
+     "id": "cpython-argparse",
+     "kind": "github_file",
+     "repo": "python/cpython",
+     "path": "Doc/howto/argparse.rst",
+     "format": "rst"
+    },
+    {
+     "id": "django-commands",
+     "kind": "wayback",
+     "url": "https://docs.djangoproject.com/en/4.1/howto/custom-management-commands/"
+    },
+    {
+     "id": "cpython-sorting",
+     "kind": "github_file",
+     "repo": "python/cpython",
+     "path": "Doc/howto/sorting.rst",
+     "format": "rst"
+    },
+    {
+     "id": "django-static",
+     "kind": "wayback",
+     "url": "https://docs.djangoproject.com/en/4.1/howto/static-files/"
+    },
+    {
+     "id": "cpython-regex",
+     "kind": "github_file",
+     "repo": "python/cpython",
+     "path": "Doc/howto/regex.rst",
+     "format": "rst"
+    }
+   ]
+  },
+  "announcement": {
+   "candidates": [
+    {
+     "id": "debian-announce-2022",
+     "kind": "debian_list",
+     "list": "debian-announce",
+     "year": 2022,
+     "messages": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "id": "rust-1-61",
+     "kind": "wayback",
+     "url": "https://blog.rust-lang.org/2022/05/19/Rust-1.61.0.html"
+    },
+    {
+     "id": "python-3-11-a5",
+     "kind": "wayback",
+     "url": "https://blog.python.org/2022/02/python-3110a5-is-available.html"
+    },
+    {
+     "id": "go-1-18-ann",
+     "kind": "wayback",
+     "url": "https://go.dev/blog/go1.18"
+    }
+   ]
+  },
+  "email": {
+   "max_per_candidate": 2,
+   "candidates": [
+    {
+     "id": "lore-cover-letters",
+     "kind": "lore_atom",
+     "query": "d:20220601..20221129 s:\"PATCH 0/\""
+    },
+    {
+     "id": "enron-first-3mb",
+     "kind": "enron_range",
+     "url": "https://www.cs.cmu.edu/~enron/enron_mail_20150507.tar.gz",
+     "bytes": 3000000
+    }
+   ]
+  },
+  "news": {
+   "max_per_candidate": 2,
+   "candidates": [
+    {
+     "id": "doj-api-page-9000",
+     "kind": "doj_api",
+     "page": 9000,
+     "pagesize": 10
+    },
+    {
+     "id": "nasa-2020-warmest",
+     "kind": "wayback",
+     "url": "https://www.nasa.gov/press-release/2020-tied-for-warmest-year-on-record-nasa-analysis-shows/"
+    },
+    {
+     "id": "doj-api-page-9300",
+     "kind": "doj_api",
+     "page": 9300,
+     "pagesize": 10
+    },
+    {
+     "id": "nasa-2018-warmest",
+     "kind": "wayback",
+     "url": "https://www.nasa.gov/press-release/2018-fourth-warmest-year-in-continued-warming-trend-according-to-nasa-noaa"
+    }
+   ]
+  }
+ }
+}

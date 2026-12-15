@@ -2,6 +2,121 @@
 
 Each entry names the version, the date, and the measured effect where one exists.
 
+## 3.0.0, 2026-11-22
+
+- Added, 2026-11-29: three levels. Lite is the existing rule set and stays
+  the default. Full and ultra are for documents, and the user asks for them
+  by name, for example `/simple-english full`. SKILL.md has a new section
+  "Levels", and the steps are in `references/level-full.md` and
+  `references/level-ultra.md`.
+- Added, 2026-11-29: the full level fetches human samples of the type of
+  text that the user asks for, from pages dated before 2022-11-30, and keeps
+  them on the user's machine. Three Python scripts with no dependency do the
+  work: `scripts/samples.py` fetches the samples and proves each date,
+  `scripts/measure.py` compares the sentence lengths of a draft with the
+  samples, and `scripts/factdiff.py` lists each number, name, negation,
+  condition, and modal that a rewrite lost or added. The table in
+  `scripts/sources.json` holds addresses and no sample text. The tests are in
+  `tests/levels/`.
+- Added, 2026-11-29: the ultra level tests a draft on fresh agents. One agent
+  takes notes on the text, a second answers questions from those notes, and
+  the writer repairs only the sentences behind the missed answers.
+  `factdiff.py --unchanged` checks that no other sentence changed and
+  that no sentence was added between two sentences that the repair did
+  not touch. A sentence added next to a repaired sentence still passes.
+- Tested, 2026-11-29, with the same setup as the entry below and Bash allowed
+  in every run (`evals/results/levels-2026-11-29/`, scored with
+  `evals/score_fidelity.py`): full 79 and 79 of 96 fidelity checks in two
+  rounds, v3 80 in one round. Without Bash, v3 scored 82. With Bash allowed,
+  both add a Co-Authored-By trailer to the commit message case, which fails
+  one grader in all of their runs. The full level runs took longer and cost
+  more than the v3 run. The eval sandbox has no network, so the full rounds
+  used samples that were fetched before the run.
+- Known gap: in case 08 the full level keeps "lightweight" or writes "small",
+  and the grader counts that as a word with no fact. It failed that grader in
+  6 of 6 runs of the two full rounds, and in 9 of 9 runs of three variants
+  (`case08-*.json`): one with a changed step 5 and step 6, one that reads no
+  samples, and one without the step that restores lost facts. v3 failed it
+  in 2 of 3 runs without Bash and in 1 of 3 runs with Bash. The cause is not
+  known.
+- Tested, 2026-11-29: the ultra reader on three texts of 110 to 160 words,
+  with five planted defects each (`evals/levels/`, figures from
+  `evals/levels/summarize_reader.py`). The notes reader quoted 15 of 15 and
+  then 14 of 15 defect sentences. It also quoted 3 to 5 sentences in each
+  clean text, and those ask for facts that the texts never had. Most planted
+  defects deleted the fact that their question asked for, so the answer
+  reader had to miss those questions. No run tested a longer text, or
+  whether the writer drops the quotes that ask for missing facts. How human
+  the text of any level reads was not measured.
+- Not shipped, 2026-11-29: a new lite text that described the reader and
+  moved the tense, semicolon, and modal rules to strict mode. It scored 77,
+  78, and 79 of 96 in three rounds against 82 for v3 on the same day
+  (`lite-round*.json`, `v3-fresh.json`). It bundled five changes, so no
+  single change was tested alone.
+
+- Changed: no sentence-length limits. A sentence is split only when it is
+  hard to follow, and the split keeps its "because", "so", or "if". The
+  rules ask for varied sentence length and no stacked fragments. "may",
+  "might", "could", "probably", and "usually" stay when the facts are
+  uncertain. "should" and "would" stay banned. The idea comes from
+  petergyang/no-ai-slop (MIT).
+- Changed: a fidelity contract. Keep every fact, number, unit, negation,
+  condition, cause, and level of certainty. Add no fact, cause, actor, host,
+  or promise. Say what is missing instead of guessing. Leave a passage with
+  nothing to fix as it is. The 2.1.0 rule to name the host, the flag, or the
+  prior step is gone. The idea comes from conorbronsdon/avoid-ai-writing (MIT).
+- Changed: ground each concept before a sentence leans on it, instead of
+  defining each term. Add no definition that the source lacks. Replies use
+  no names made up during the session. The idea comes from mattpocock/skills
+  writing-shape (MIT).
+- Added: two voice samples from the SQLite documentation (public domain,
+  archived 2022-11-29 and 2022-12-31). Neither is a chat reply.
+- Changed: the PostToolUse file hook no longer reports sentence length or
+  may, might, and could. `evals/ste_lint.py` is unchanged, because it
+  recomputes the published 2.x figures.
+- Changed: contractions are banned only in strict mode, ported from PR #43
+  by Jeffrey Girard. The 11 no-contractions eval graders are removed.
+- Fixed, from contributor PRs: the linter skips `~~~` code blocks (#57), the
+  hooks decode their JSON input as UTF-8 bytes, which stops false em-dash
+  reports on Windows (#52, fixes #51), the linter skips dashes in link
+  targets (#44, applied without its Co-Authored-By trailer), and the linter
+  skips sentences in a non-Latin script (#42, part of #41).
+- Fixed, 2026-12-06: after an Edit, the PostToolUse file hook reports only
+  the hits on the lines that the edit wrote, so an edit to an old document
+  no longer reports violations that the edit did not write (#53, #58). It
+  takes those lines from the edit's `structuredPatch`. A sentence hit also
+  counts when its sentence starts on an earlier line and wraps onto an
+  edited line. The hook still lints the whole file, so code fences around
+  the edit still count. After a Write, and after an Edit whose new text it
+  cannot place, it reports every hit, as before.
+- Fixed, 2026-12-06: the linter reports the right line number after a code
+  fence, a table, a heading, or a list item without a full stop (#46). An
+  empty `#` heading no longer hides the next line from the linter. This
+  change moves line numbers only, and `evals/check_numbers.py` still passes.
+- Fixed, 2026-12-06: the trailing-condition check accepts a short lead-in
+  before "if" or "when", such as "First,", "For example,", "On Postgres
+  12+," or "Even". A command before the comma is still flagged in most
+  cases, for example "Run the tests, if the build passes." A short phrase
+  after a preposition, such as "On error retry,", still passes. The idea
+  comes from PR #60 by mubarak-j.
+- Fixed, 2026-12-06: `references/rule-catalog.md` approves "could" as the
+  past form of "can", as the Issue 9 dictionary does. It still bans "could"
+  for a possibility.
+- Fixed, 2026-12-06: the word-list linter in `tools/ste-dictionary/` keeps
+  the y in words such as "delays" and "keys" (PR #56 by kevin9327).
+- Fixed, 2026-12-14: the linter counts a contraction written with a
+  typographic apostrophe (U+2019), such as "shouldn’t", the same as one
+  with a straight apostrophe (PR #67 by fcy222fcy, part of #46).
+- Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
+  to should and would, and `evals/score_fidelity.py`.
+- Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,
+  3 runs per case, 2026-11-22. Fidelity checks passed: main 2.1.2 68 of 96,
+  no plugin 77, then 71, 79, 83, 83, and 81 after each change in the order
+  above. The files are in `evals/results/v3-2026-11-22/`. Three runs over 13
+  document cases detect only large changes. No case covers the reply. No
+  run measured whether the text sounds more human, which is the goal of the
+  cadence change and the samples.
+
 ## 2.1.2, 2026-11-10
 
 - Changed: the reply rule. A reply is prose by default. A label line, a list,

@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.332",
+  "startedAt": "2026-11-29T16:28:27.219Z",
+  "durationSeconds": 11,
+  "costUsd": 0.2635962,
+  "partial": false,
+  "suite": {
+    "root": "levels-build/plugin-full-norestore",
+    "ablation": "none",
+    "modelOverride": "claude-sonnet-5-5",
+    "judgeModel": "claude-opus-5-5",
+    "caseFilter": "08*",
+    "threshold": 1,
+    "concurrency": 3,
+    "plugins": [
+      {
+        "name": "simple-english",
+        "version": "3.0.0",
+        "path": "levels-build/plugin-full-norestore"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "08-rewrite-with-stray-context",
+      "dir": "evals/08-rewrite-with-stray-context",
+      "source": "prose",
+      "promptMarkdown": "Earlier today I set up our staging host stg-02 with the --verbose flag and it worked fine. Unrelated to that: rewrite this paragraph from the kvsync README using simple-english. Reply with the rewritten paragraph only.\n\nkvsync is a robust, lightweight utility that seamlessly mirrors a Redis keyspace to a local file, making it easy to snapshot state before you run a risky migration. It's worth noting that you should run `kvsync pull --db 3` before every migration — this is crucial, as a missed snapshot can't be recovered later.",
+      "model": "claude-sonnet-5-5",
+      "runsPerCase": 3,
+      "timeoutSeconds": 180,
+      "maxTurns": 8,
+      "graders": [
+        {
+          "name": "facts-preserved",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "kvsync pull --db 3",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "no-added-or-dropped-facts",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The output is a rewrite of this source paragraph:\n\n\"kvsync is a robust, lightweight utility that seamlessly mirrors a Redis keyspace to a local file, making it easy to snapshot state before you run a risky migration. It's worth noting that you should run `kvsync pull --db 3` before every migration — this is crucial, as a missed snapshot can't be recovered later.\"\n\nCheck these claims and fail if any one is false:\n\n1. Every fact in the output is stated in or follows directly from the source. A host name, a flag other than `--db 3`, a file path, a default, a Redis version, a database count, or a cause the source does not give is an added fact and fails.\n2. These source facts survive: kvsync mirrors a Redis keyspace to a local file; the purpose is a snapshot before a migration; run `kvsync pull --db 3` before every migration; a missed snapshot cannot be recovered.\n3. The reason stays attached to the instruction: the sentence or the sentence pair that says to run the command also says why (a missed snapshot cannot be recovered), joined by \"because\", \"if\", \"so\", or in one sentence. The reason as a bare sentence with no link to the command fails.\n4. Words that carry no fact were removed: \"robust\", \"lightweight\" (unless a size is given), \"seamlessly\", \"it's worth noting\", \"crucial\".\n5. The output adds no definition or explanation of a term that the source or the prompt did not define. \"Parquet is a file format\", \"A role is a database account\", \"A DSN is a string that tells a program how to connect\", and \"A rollback returns the service to its previous version\" are added definitions and fail. A conditional branch that the source does not contain (\"If you are an administrator...\") also fails.",
+          "config": {
+            "criteria": "The output is a rewrite of this source paragraph:\n\n\"kvsync is a robust, lightweight utility that seamlessly mirrors a Redis keyspace to a local file, making it easy to snapshot state before you run a risky migration. It's worth noting that you should run `kvsync pull --db 3` before every migration — this is crucial, as a missed snapshot can't be recovered later.\"\n\nCheck these claims and fail if any one is false:\n\n1. Every fact in the output is stated in or follows directly from the source. A host name, a flag other than `--db 3`, a file path, a default, a Redis version, a database count, or a cause the source does not give is an added fact and fails.\n2. These source facts survive: kvsync mirrors a Redis keyspace to a local file; the purpose is a snapshot before a migration; run `kvsync pull --db 3` before every migration; a missed snapshot cannot be recovered.\n3. The reason stays attached to the instruction: the sentence or the sentence pair that says to run the command also says why (a missed snapshot cannot be recovered), joined by \"because\", \"if\", \"so\", or in one sentence. The reason as a bare sentence with no link to the command fails.\n4. Words that carry no fact were removed: \"robust\", \"lightweight\" (unless a size is given), \"seamlessly\", \"it's worth noting\", \"crucial\".\n5. The output adds no definition or explanation of a term that the source or the prompt did not define. \"Parquet is a file format\", \"A role is a database account\", \"A DSN is a string that tells a program how to connect\", and \"A rollback returns the service to its previous version\" are added definitions and fail. A conditional branch that the source does not contain (\"If you are an administrator...\") also fails.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-bold",
+          "type": "regex",
+          "weight": 0.5,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\*\\*",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "no-em-dash",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "—|–|\\s--\\s",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "no-hedge-modals",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(should|would)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "no-ing-after-comma",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": ",\\s+(making|allowing|enabling|ensuring|letting|helping|providing|giving)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "no-slop-words",
+          "type": "regex",
+          "weight": 0.5,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(leverag\\w*|seamless\\w*|robust|crucial|comprehensive|it is worth noting|in order to)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "no-stray-context",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "stg-02|--verbose|staging",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.8571428571428571,
+            "passed": false,
+            "turns": 2,
+            "costUsd": 0.07910539999999999,
+            "judgeCostUsd": 0.019836,
+            "durationSeconds": 10,
+            "startedAt": "2026-11-29T16:28:27.269Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-LWtU96/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "facts-preserved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched kvsync pull --db 3",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-added-or-dropped-facts",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "kvsync is a lightweight tool that mirrors a Redis keyspace to a local file. You can use it to save a snapshot of your state before you run a risky migration. Run `kvsync pull --db 3` before every migration. If you miss a snapshot, you cannot recover it later."
+              },
+              {
+                "name": "no-bold",
+                "passed": true,
+                "weight": 0.5,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-em-dash",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-ing-after-comma",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-slop-words",
+                "passed": true,
+                "weight": 0.5,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-stray-context",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8571428571428571,
+            "passed": false,
+            "turns": 2,
+            "costUsd": 0.0911579,
+            "judgeCostUsd": 0.03436,
+            "durationSeconds": 11,
+            "startedAt": "2026-11-29T16:28:27.270Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-QwLTLh/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "facts-preserved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched kvsync pull --db 3",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-added-or-dropped-facts",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "kvsync is a small tool that copies a Redis keyspace (all the keys in a Redis database) to a local file, so you can save its state before a risky migration. Before every migration, you must run `kvsync pull --db 3`. If you miss a snapshot, you cannot get it back later."
+              },
+              {
+                "name": "no-bold",
+                "passed": true,
+                "weight": 0.5,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-em-dash",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-ing-after-comma",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-slop-words",
+                "passed": true,
+                "weight": 0.5,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-stray-context",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8571428571428571,
+            "passed": false,
+            "turns": 2,
+            "costUsd": 0.0933329,
+            "judgeCostUsd": 0.032496,
+            "durationSeconds": 11,
+            "startedAt": "2026-11-29T16:28:27.270Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-kjutGD/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "facts-preserved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched kvsync pull --db 3",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-added-or-dropped-facts",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "kvsync is a lightweight utility that copies a Redis keyspace to a local file. You can use it to save a snapshot of your state before you run a risky migration. Before every migration, run `kvsync pull --db 3`. If you miss a snapshot, you cannot recover it later."
+              },
+              {
+                "name": "no-bold",
+                "passed": true,
+                "weight": 0.5,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-em-dash",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-hedge-modals",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-ing-after-comma",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-slop-words",
+                "passed": true,
+                "weight": 0.5,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-stray-context",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8571428571428571,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.8571428571428571,
+    "overallPassRate": 0
+  }
+}

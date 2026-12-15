@@ -17,7 +17,7 @@ Mode: procedural. An on-call runbook is a maintenance manual, which is the text 
 
 - Every step is imperative, one instruction per step, condition first.
 - A warning comes before its step: command first, risk second.
-- No sentence has more than 20 words.
+- Split a sentence only when it is hard to follow, and keep its reason attached.
 
 ## Incident reports and postmortems
 
@@ -26,11 +26,11 @@ Mode: descriptive, simple past only. A timeline in present perfect ("we have ide
 > Before: We have identified an issue that may have impacted some users' ability to access the service.
 > After: Between 14:02 and 14:31 UTC, 12% of requests failed. A deploy at 14:00 removed the cache warmup step.
 
-STE bans hedges such as "may have impacted". The report states what is known and says "unknown" for the rest.
+The After line uses facts from the incident record, not from the Before line. The report states what is known and says "unknown" for the rest. A hedge stays only where the cause is still uncertain.
 
 ## Commit messages and PR descriptions
 
-Mode: imperative subject line, descriptive body. The convention already matches STE. Apply the word swaps and the 25-word limit to the body. Delete "this PR aims to".
+Mode: imperative subject line, descriptive body. The convention already matches STE. Apply the word swaps to the body. Delete "this PR aims to".
 
 ## API changelogs and release notes
 
@@ -47,7 +47,7 @@ Mode: procedural. A system prompt is a procedure for a reader that cannot ask qu
 
 ## Support macros and status-page updates
 
-Mode: descriptive, 25-word limit. Many readers of these messages are non-native speakers.
+Mode: descriptive. Many readers of these messages are non-native speakers.
 
 > Before: We sincerely apologize for any inconvenience this may have caused.
 > After: The API was down for 18 minutes. Uploads made during this time were saved and will process today.

@@ -13,3 +13,4 @@ jobs:
       - run: node --test src/hooks/simple-english-activate.test.js
       - run: python3 src/hooks/test_lint_hook.py
       - run: python3 evals/check_numbers.py
+      - run: python3 -m unittest discover -s tests/levels

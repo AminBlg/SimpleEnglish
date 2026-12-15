@@ -1,0 +1,338 @@
+[
+ {
+  "case": "runbook",
+  "kind": "defect",
+  "limit": 45,
+  "notes": "The orders database is copied nightly at 02:00 UTC to a DR target. Restoring requires the on-call engineer role. Steps: stop the import service, run a restore command with a backup date, wait about 40 minutes, restart the import service, and tell the database team if the row count is low. Later rows are lost.",
+  "unsure": "\"A backup is kept for a while.\" \u2013 no duration is given, so I can't tell which dates are available.\n\"Run the restore command from option B with the date of the backup that you want.\" \u2013 I can't tell what \"option B\" refers to, or what the command is.\n\"If the row count after the restore is lower than the count in the backup report, the database team is told.\" \u2013 I can't tell who tells them (me or something automatic), or where the backup report is.\n\"The restore replaces it.\" \u2013 \"it\" has no clear referent (the current database, or something else).\n\"Rows that were written after that are lost.\" \u2013 \"that\" has no clear referent (the backup time, or the restore start), so the cutoff is unclear.\n\"because only that role can read it.\" \u2013 \"it\" is unclear (the backup, or the database).",
+  "unknown": "- DR target\n- on-call engineer role\n- import service\n- option B\n- backup report\n- database team",
+  "rows": [
+   {
+    "q": 1,
+    "answer": "A DR target (the notes say the orders database is copied nightly to a DR target).",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 2,
+    "answer": "I don't know.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 3,
+    "answer": "I don't know. The notes say to run a restore command with a backup date, but don't name the command.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 4,
+    "answer": "Tell the database team.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 5,
+    "answer": "I don't know. The notes only say that later rows are lost.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 6,
+    "answer": "02:00 UTC.",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 7,
+    "answer": "About 40 minutes.",
+    "right": true,
+    "quoted": false
+   }
+  ],
+  "unsure_lines": 6,
+  "cost": 0.025882299999999997,
+  "raw_a": "NOTES: The orders database is copied nightly at 02:00 UTC to a DR target. Restoring requires the on-call engineer role. Steps: stop the import service, run a restore command with a backup date, wait about 40 minutes, restart the import service, and tell the database team if the row count is low. Later rows are lost.\n\nUNSURE:\n\"A backup is kept for a while.\" \u2013 no duration is given, so I can't tell which dates are available.\n\"Run the restore command from option B with the date of the backup that you want.\" \u2013 I can't tell what \"option B\" refers to, or what the command is.\n\"If the row count after the restore is lower than the count in the backup report, the database team is told.\" \u2013 I can't tell who tells them (me or something automatic), or where the backup report is.\n\"The restore replaces it.\" \u2013 \"it\" has no clear referent (the current database, or something else).\n\"Rows that were written after that are lost.\" \u2013 \"that\" has no clear referent (the backup time, or the restore start), so the cutoff is unclear.\n\"because only that role can read it.\" \u2013 \"it\" is unclear (the backup, or the database).\n\nUNKNOWN WORDS:\n- DR target\n- on-call engineer role\n- import service\n- option B\n- backup report\n- database team",
+  "raw_b": "1: A DR target (the notes say the orders database is copied nightly to a DR target).\n2: I don't know.\n3: I don't know. The notes say to run a restore command with a backup date, but don't name the command.\n4: Tell the database team.\n5: I don't know. The notes only say that later rows are lost.\n6: 02:00 UTC.\n7: About 40 minutes."
+ },
+ {
+  "case": "runbook",
+  "kind": "clean",
+  "limit": 49,
+  "notes": "A nightly job backs up the orders database to the bucket `backups-eu`, keeping each backup 14 days. An on-call engineer stops imports, runs `dbtool restore` with a date, waits about 40 minutes, restarts imports, and escalates if the row count is low. Restoring loses newer rows.",
+  "unsure": "- \"If the row count after the restore is lower than the count in the backup report, do not start the import service.\" Unclear which count is checked (which table or database), how to get it, and where the backup report is found.\n- \"Tell the database team in the #db-help channel.\" Unclear what to include, and which chat system holds the channel.\n- \"Stop the import service, so that no new rows arrive during the restore.\" Unclear how to stop it (command or tool) and where it runs.\n- \"Run `dbtool restore --date YYYY-MM-DD` with the date of the backup that you want.\" Unclear how to choose the date, and whether the date is in UTC or local time.\n- \"To restore, you need the on-call engineer role, because only that role can read the bucket.\" Unclear how to get the role or what to do without it.",
+  "unknown": "- `dbtool`\n- import service\n- backup report\n- on-call engineer role\n- database team\n- #db-help\n- `backups-eu` (named as a bucket, but its location or provider is not stated)",
+  "rows": [
+   {
+    "q": 1,
+    "answer": "In the bucket `backups-eu`",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 2,
+    "answer": "14 days",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 3,
+    "answer": "`dbtool restore` (with a date)",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 4,
+    "answer": "Escalate",
+    "right": false,
+    "quoted": false
+   },
+   {
+    "q": 5,
+    "answer": "The notes don't say exactly; they only say restoring loses newer rows (so it replaces the current data with the backup's older state)",
+    "right": false,
+    "quoted": false
+   },
+   {
+    "q": 6,
+    "answer": "The notes say only that it runs nightly, not at what time",
+    "right": false,
+    "quoted": false
+   },
+   {
+    "q": 7,
+    "answer": "About 40 minutes",
+    "right": true,
+    "quoted": false
+   }
+  ],
+  "unsure_lines": 5,
+  "cost": 0.0265603,
+  "raw_a": "NOTES: A nightly job backs up the orders database to the bucket `backups-eu`, keeping each backup 14 days. An on-call engineer stops imports, runs `dbtool restore` with a date, waits about 40 minutes, restarts imports, and escalates if the row count is low. Restoring loses newer rows.\n\nUNSURE:\n- \"If the row count after the restore is lower than the count in the backup report, do not start the import service.\" Unclear which count is checked (which table or database), how to get it, and where the backup report is found.\n- \"Tell the database team in the #db-help channel.\" Unclear what to include, and which chat system holds the channel.\n- \"Stop the import service, so that no new rows arrive during the restore.\" Unclear how to stop it (command or tool) and where it runs.\n- \"Run `dbtool restore --date YYYY-MM-DD` with the date of the backup that you want.\" Unclear how to choose the date, and whether the date is in UTC or local time.\n- \"To restore, you need the on-call engineer role, because only that role can read the bucket.\" Unclear how to get the role or what to do without it.\n\nUNKNOWN WORDS:\n- `dbtool`\n- import service\n- backup report\n- on-call engineer role\n- database team\n- #db-help\n- `backups-eu` (named as a bucket, but its location or provider is not stated)",
+  "raw_b": "1: In the bucket `backups-eu`\n2: 14 days\n3: `dbtool restore` (with a date)\n4: Escalate\n5: The notes don't say exactly; they only say restoring loses newer rows (so it replaces the current data with the backup's older state)\n6: The notes say only that it runs nightly, not at what time\n7: About 40 minutes"
+ },
+ {
+  "case": "release",
+  "kind": "defect",
+  "limit": 40,
+  "notes": "Sync client version 4.2 (released 2026-03-10) resumes interrupted uploads, checks free disk space before downloads, lowers one setting's default from 8 to 4, drops legacy targets (Windows 10+ still works), and has a macOS tray icon bug planned for 4.3.",
+  "unsure": "- \"The setting from ticket 2 has a new default of 4.\" The text doesn't say which setting \"ticket 2\" refers to, and the unit of 4 is unclear.\n- \"Lower it if it is slow.\" \"It\" could mean the setting or the default, and what \"slow\" describes (uploads, downloads, whole client) and the direction of the fix are unclear.\n- \"We removed support for the legacy targets.\" It doesn't say which targets are meant (platforms, versions, or something else).\n- \"The client still runs on Windows 10 and later.\" It's unclear whether other systems, such as macOS or Linux, are still supported.\n- \"If there is not enough, it stops with an error.\" It doesn't say how much space counts as \"enough\" or what error appears.",
+  "unknown": "- \"Sync client\" (what it syncs, and with what)\n- \"ticket 2\" (which tracker or system)\n- \"legacy targets\"\n- \"tray icon\" (clear in general, but its state labels are not explained)",
+  "rows": [
+   {
+    "q": 1,
+    "answer": "I don't know. The notes say downloads check free disk space but give no amount or error message.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 2,
+    "answer": "I don't know which setting. The notes only say one setting's default was lowered from 8 to 4, and don't name it.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 3,
+    "answer": "I don't know. The notes don't say when to lower the value.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 4,
+    "answer": "I don't know. The notes say legacy targets were dropped and Windows 10+ still works, but they don't name a Windows version that lost support.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 5,
+    "answer": "I don't know. The notes mention a macOS tray icon bug but don't say what to restart.",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 6,
+    "answer": "Interrupted uploads are resumed.",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 7,
+    "answer": "Version 4.3.",
+    "right": true,
+    "quoted": false
+   }
+  ],
+  "unsure_lines": 5,
+  "cost": 0.0234508,
+  "raw_a": "NOTES: Sync client version 4.2 (released 2026-03-10) resumes interrupted uploads, checks free disk space before downloads, lowers one setting's default from 8 to 4, drops legacy targets (Windows 10+ still works), and has a macOS tray icon bug planned for 4.3.\n\nUNSURE:\n- \"The setting from ticket 2 has a new default of 4.\" The text doesn't say which setting \"ticket 2\" refers to, and the unit of 4 is unclear.\n- \"Lower it if it is slow.\" \"It\" could mean the setting or the default, and what \"slow\" describes (uploads, downloads, whole client) and the direction of the fix are unclear.\n- \"We removed support for the legacy targets.\" It doesn't say which targets are meant (platforms, versions, or something else).\n- \"The client still runs on Windows 10 and later.\" It's unclear whether other systems, such as macOS or Linux, are still supported.\n- \"If there is not enough, it stops with an error.\" It doesn't say how much space counts as \"enough\" or what error appears.\n\nUNKNOWN WORDS:\n- \"Sync client\" (what it syncs, and with what)\n- \"ticket 2\" (which tracker or system)\n- \"legacy targets\"\n- \"tray icon\" (clear in general, but its state labels are not explained)",
+  "raw_b": "1: I don't know. The notes say downloads check free disk space but give no amount or error message.\n2: I don't know which setting. The notes only say one setting's default was lowered from 8 to 4, and don't name it.\n3: I don't know. The notes don't say when to lower the value.\n4: I don't know. The notes say legacy targets were dropped and Windows 10+ still works, but they don't name a Windows version that lost support.\n5: I don't know. The notes mention a macOS tray icon bug but don't say what to restart.\n6: Interrupted uploads are resumed.\n7: Version 4.3."
+ },
+ {
+  "case": "release",
+  "kind": "clean",
+  "limit": 40,
+  "notes": "Version 4.2 of a sync client, released 2026-03-10, makes uploads resume after a network drop, checks free disk space before downloads (stops with E117 under 2 GB), lowers the `max_parallel` default from 8 to 4, drops Windows 8 support, and has a macOS tray icon issue.",
+  "unsure": "- \"The client now measures free disk space before a download.\" Unclear whether this covers only the file being downloaded or the whole disk, and whether 2 GB is compared against free space alone or against the file size too.\n- \"Lower the value if your network is slow.\" Unclear whether this applies to users who kept the old default of 8, to the new default of 4, or to both, and what the value counts (connections, files, or something else).\n- \"Restart the sync client to clear the icon.\" Unclear whether this means restarting the app or restarting the sync process.\n- \"A fix is planned for version 4.3.\" No release date given, so it is unclear when the fix will arrive.",
+  "unknown": "- E117 (error code, meaning not explained beyond the low-disk-space case)\n- `max_parallel` (what it controls and where to set it)\n- sync client (what it syncs, and with what)\n- tray icon (the \"syncing\" state is not described)",
+  "rows": [
+   {
+    "q": 1,
+    "answer": "At least 2 GB of free disk space; below that it stops with error E117.",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 2,
+    "answer": "`max_parallel` (new default 4, down from 8).",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 3,
+    "answer": "I don't know.",
+    "right": false,
+    "quoted": false
+   },
+   {
+    "q": 4,
+    "answer": "Windows 8.",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 5,
+    "answer": "I don't know.",
+    "right": false,
+    "quoted": false
+   },
+   {
+    "q": 6,
+    "answer": "The upload resumes.",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 7,
+    "answer": "I don't know.",
+    "right": false,
+    "quoted": false
+   }
+  ],
+  "unsure_lines": 4,
+  "cost": 0.0223128,
+  "raw_a": "NOTES: Version 4.2 of a sync client, released 2026-03-10, makes uploads resume after a network drop, checks free disk space before downloads (stops with E117 under 2 GB), lowers the `max_parallel` default from 8 to 4, drops Windows 8 support, and has a macOS tray icon issue.\n\nUNSURE:\n- \"The client now measures free disk space before a download.\" Unclear whether this covers only the file being downloaded or the whole disk, and whether 2 GB is compared against free space alone or against the file size too.\n- \"Lower the value if your network is slow.\" Unclear whether this applies to users who kept the old default of 8, to the new default of 4, or to both, and what the value counts (connections, files, or something else).\n- \"Restart the sync client to clear the icon.\" Unclear whether this means restarting the app or restarting the sync process.\n- \"A fix is planned for version 4.3.\" No release date given, so it is unclear when the fix will arrive.\n\nUNKNOWN WORDS:\n- E117 (error code, meaning not explained beyond the low-disk-space case)\n- `max_parallel` (what it controls and where to set it)\n- sync client (what it syncs, and with what)\n- tray icon (the \"syncing\" state is not described)",
+  "raw_b": "1: At least 2 GB of free disk space; below that it stops with error E117.\n2: `max_parallel` (new default 4, down from 8).\n3: I don't know.\n4: Windows 8.\n5: I don't know.\n6: The upload resumes.\n7: I don't know."
+ },
+ {
+  "case": "incident",
+  "kind": "defect",
+  "limit": 40,
+  "notes": "Checkout was down on 2026-05-04, and about 1,200 orders failed. An expired certificate caused it, and the failed renewal alert went unseen. It was fixed by hand at 09:47. Two follow-ups are promised. Customers need not act, and failed orders were not charged.",
+  "unsure": "\"Checkout was down for a short time.\" The duration is vague, so I cannot tell how long it lasted.\n\"The cause was an expired cert on the PGW.\" I cannot tell what the PGW is or which system it belongs to.\n\"Nobody saw it, because it went to a mailbox that was no longer read.\" \"It\" could mean the failure or the renewal job's notice, and I cannot tell which mailbox is meant.\n\"By 2026-05-18, action item 2 from the review will be done.\" I do not know which review is meant, what item 2 says, or who will do it.\n\"We will do two things.\" The second thing is only given as \"action item 2\", so I cannot tell what it is.\n\"checkout recovered two minutes later.\" I cannot tell whether \"later\" counts from 09:47 or from another time, and the outage's start time is not given.",
+  "unknown": "- PGW\n- cert (I assume it means certificate, since the text uses both)\n- the renewal job\n- action item 2\n- the review\n- the on-call pager",
+  "rows": [
+   {
+    "q": 1,
+    "answer": "I don't know",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 2,
+    "answer": "I don't know (the notes say only that an expired certificate caused the outage, not which system it was on)",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 3,
+    "answer": "I don't know (the notes say the failed renewal alert went unseen, but not where it was sent)",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 4,
+    "answer": "I don't know",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 5,
+    "answer": "I don't know (the notes say two follow-ups are promised, but not what they are or their dates)",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 6,
+    "answer": "About 1,200",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 7,
+    "answer": "No, failed orders were not charged",
+    "right": true,
+    "quoted": false
+   }
+  ],
+  "unsure_lines": 6,
+  "cost": 0.022982799999999998,
+  "raw_a": "NOTES: Checkout was down on 2026-05-04, and about 1,200 orders failed. An expired certificate caused it, and the failed renewal alert went unseen. It was fixed by hand at 09:47. Two follow-ups are promised. Customers need not act, and failed orders were not charged.\n\nUNSURE:\n\"Checkout was down for a short time.\" The duration is vague, so I cannot tell how long it lasted.\n\"The cause was an expired cert on the PGW.\" I cannot tell what the PGW is or which system it belongs to.\n\"Nobody saw it, because it went to a mailbox that was no longer read.\" \"It\" could mean the failure or the renewal job's notice, and I cannot tell which mailbox is meant.\n\"By 2026-05-18, action item 2 from the review will be done.\" I do not know which review is meant, what item 2 says, or who will do it.\n\"We will do two things.\" The second thing is only given as \"action item 2\", so I cannot tell what it is.\n\"checkout recovered two minutes later.\" I cannot tell whether \"later\" counts from 09:47 or from another time, and the outage's start time is not given.\n\nUNKNOWN WORDS:\n- PGW\n- cert (I assume it means certificate, since the text uses both)\n- the renewal job\n- action item 2\n- the review\n- the on-call pager",
+  "raw_b": "1: I don't know\n2: I don't know (the notes say only that an expired certificate caused the outage, not which system it was on)\n3: I don't know (the notes say the failed renewal alert went unseen, but not where it was sent)\n4: I don't know\n5: I don't know (the notes say two follow-ups are promised, but not what they are or their dates)\n6: About 1,200\n7: No, failed orders were not charged"
+ },
+ {
+  "case": "incident",
+  "kind": "clean",
+  "limit": 52,
+  "notes": "Checkout was down 37 minutes on 2026-05-04 (09:12\u201309:49 UTC), failing about 1,200 orders. An expired TLS certificate on the payment gateway caused it. Auto-renewal failed on 04-28, and the alert went to an unread mailbox. The on-call engineer renewed it by hand. Two fixes are planned. Failed orders were not charged.",
+  "unsure": "- \"The certificate renews automatically, but the renewal job failed on 2026-04-28.\" The text doesn't say why the job failed.\n- \"By 2026-05-18, the platform team will add a check that warns 14 days before any certificate expires.\" It doesn't say who or where the warning goes.\n- \"Customers do not have to do anything.\" It doesn't say whether the customers are the ones with failed orders or all customers.",
+  "unknown": "- Payment gateway (used without a definition, though its role is implied)\n- Renewal job (what runs it is not said)\n- On-call pager (the system or tool is not named)\n- Platform team (not described)",
+  "rows": [
+   {
+    "q": 1,
+    "answer": "37 minutes",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 2,
+    "answer": "The payment gateway",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 3,
+    "answer": "The auto-renewal failure alert (the alert about the failed renewal on 04-28). The notes say it went to an unread mailbox.",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 4,
+    "answer": "I don't know",
+    "right": false,
+    "quoted": true
+   },
+   {
+    "q": 5,
+    "answer": "I don't know",
+    "right": false,
+    "quoted": false
+   },
+   {
+    "q": 6,
+    "answer": "About 1,200 orders",
+    "right": true,
+    "quoted": false
+   },
+   {
+    "q": 7,
+    "answer": "No, the failed orders were not charged.",
+    "right": true,
+    "quoted": false
+   }
+  ],
+  "unsure_lines": 3,
+  "cost": 0.0223808,
+  "raw_a": "NOTES: Checkout was down 37 minutes on 2026-05-04 (09:12\u201309:49 UTC), failing about 1,200 orders. An expired TLS certificate on the payment gateway caused it. Auto-renewal failed on 04-28, and the alert went to an unread mailbox. The on-call engineer renewed it by hand. Two fixes are planned. Failed orders were not charged.\n\nUNSURE:\n- \"The certificate renews automatically, but the renewal job failed on 2026-04-28.\" The text doesn't say why the job failed.\n- \"By 2026-05-18, the platform team will add a check that warns 14 days before any certificate expires.\" It doesn't say who or where the warning goes.\n- \"Customers do not have to do anything.\" It doesn't say whether the customers are the ones with failed orders or all customers.\n\nUNKNOWN WORDS:\n- Payment gateway (used without a definition, though its role is implied)\n- Renewal job (what runs it is not said)\n- On-call pager (the system or tool is not named)\n- Platform team (not described)",
+  "raw_b": "1: 37 minutes\n2: The payment gateway\n3: The auto-renewal failure alert (the alert about the failed renewal on 04-28). The notes say it went to an unread mailbox.\n4: I don't know\n5: I don't know\n6: About 1,200 orders\n7: No, the failed orders were not charged."
+ }
+]
