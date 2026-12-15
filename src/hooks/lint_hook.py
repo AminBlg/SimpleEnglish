@@ -4,23 +4,36 @@
 PostToolUse (Write|Edit on a .md file): lint the file with evals/ste_lint.py.
 After an Edit, keep only the hits on the lines of the new text, so an edit
 to an old document does not report violations that the edit did not write.
-When there are hits, print the offending text and line number for each hit
-(capped at MAX_HOOK_HITS) to stderr and exit 2 so the model sees it. Exit 2
-on PostToolUse is advisory: the tool already ran. Agent-internal
+When there are hits, pass the offending text and line number for each hit
+(capped at MAX_HOOK_HITS) to the model as additionalContext and exit 0.
+Exit 2 would make Claude Code show a "hook blocking error" to the user,
+although the tool already ran. Agent-internal
 Markdown, such as memory files under the Claude configuration directory, is
 skipped. The writing rules do not govern it, and a summary of its
 violations only spends tokens. Set SIMPLE_ENGLISH_LINT_EXCLUDE to skip more
 paths.
 
-Stop: read `last_assistant_message`, check the reply register (no bold and
-no em-dashes), and return a systemMessage only when the reply
-breaks it. Always exit 0, so the session never loops.
+Stop: read `last_assistant_message` and check the reply register (no bold,
+no em-dashes, no slop words, no filler opener or closer). Print nothing. When
+the reply breaks the register, save the problems for this session in the
+plugin data dir (CLAUDE_PLUGIN_DATA), or in ~/.cache/simple-english when that
+is not set. A clean reply deletes any saved problems. The shared temp dir is
+not used: another local user could plant a file there that the next hook
+passes to the model. A systemMessage would show
+the check to the user, and Stop additionalContext would force another turn.
+
+UserPromptSubmit: pass the saved problems to the model as additionalContext,
+which the user does not see, and delete them. So the model hears about its
+last reply when the user sends the next prompt.
+
+Every event exits 0, so the session never loops or blocks.
 """
 import fnmatch
 import json
 import os
 import pathlib
 import re
+import stat
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -38,6 +51,9 @@ CLOSERS = re.compile(r"(i hope this helps|let me know if|feel free to)", re.I)
 DROPPED_MODALS = re.compile(r"^(may|might|could)$", re.I)
 # These hits carry the line where their sentence starts, not the line of the word.
 SENTENCE_HITS = {"trailing_condition", "sentence_over_limit"}
+PENDING_DIR = "reply-check"
+NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+UNSAFE_ID = re.compile(r"[^A-Za-z0-9_-]")
 
 
 def current_rule(hit):
@@ -200,8 +216,9 @@ def post_tool_use(event):
     if len(detail) > MAX_HOOK_HITS:
         lines.append(f"  and {len(detail) - MAX_HOOK_HITS} more hit(s).")
     lines.append(f"Fix these hits in {where}, then continue.")
-    sys.stderr.write("\n".join(lines) + "\n")
-    return 2
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
+    return 0
 
 
 def stop(event):
@@ -221,8 +238,67 @@ def stop(event):
         problems.append("a filler opener")
     if CLOSERS.search(reply):
         problems.append("a filler closer")
-    if problems:
-        print(json.dumps({"systemMessage": "simple-english reply check: " + "; ".join(problems) + "."}))
+    path = pending_path(event)
+    if path is None:
+        return 0
+    if not problems:
+        path.unlink(missing_ok=True)
+        return 0
+    note = "simple-english reply check of your last reply: " + "; ".join(problems) + "."
+    try:
+        # O_NOFOLLOW: a planted symlink must not redirect the write to another file.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | NOFOLLOW, 0o600)
+    except OSError:
+        return 0
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(note)
+    return 0
+
+
+def private_dir(folder):
+    """Return folder when only this user can use it, else None."""
+    try:
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        st = os.lstat(folder)
+    except OSError:
+        return None
+    if not stat.S_ISDIR(st.st_mode):
+        return None
+    if hasattr(os, "getuid") and (st.st_uid != os.getuid() or st.st_mode & 0o077):
+        return None
+    return folder
+
+
+def pending_path(event):
+    session = event.get("session_id")
+    if not isinstance(session, str) or not session:
+        return None
+    base = os.environ.get("CLAUDE_PLUGIN_DATA")
+    if base:
+        folder = pathlib.Path(base, PENDING_DIR)
+    else:
+        cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
+        folder = pathlib.Path(cache, "simple-english", PENDING_DIR)
+    if private_dir(folder) is None:
+        return None
+    # The session id names a file, so it must not carry a path.
+    return folder / (UNSAFE_ID.sub("_", session) + ".txt")
+
+
+def user_prompt_submit(event):
+    path = pending_path(event)
+    if path is None:
+        return 0
+    try:
+        fd = os.open(path, os.O_RDONLY | NOFOLLOW)
+    except OSError:
+        return 0
+    with os.fdopen(fd, encoding="utf-8") as f:
+        if hasattr(os, "getuid") and os.fstat(f.fileno()).st_uid != os.getuid():
+            return 0
+        note = f.read(4096)
+    path.unlink(missing_ok=True)
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": note}}))
     return 0
 
 
@@ -238,6 +314,8 @@ def main():
             return post_tool_use(event)
         if name == "Stop":
             return stop(event)
+        if name == "UserPromptSubmit":
+            return user_prompt_submit(event)
     except Exception:  # noqa: BLE001  advisory hook: a crash must never block or loop the session
         return 0
     return 0

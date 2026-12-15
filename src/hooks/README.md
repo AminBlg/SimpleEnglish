@@ -45,10 +45,11 @@ node --test src/hooks/simple-english-activate.test.js
 
 ## Advisory writing checks (Claude Code)
 
-Two more hooks run under Claude Code, both advisory. Neither one blocks.
+Three more hooks run under Claude Code, all advisory. None of them blocks, and none of them shows a message to the user.
 
-- `PostToolUse` on `Write` and `Edit`: when the file is Markdown, `src/hooks/lint_hook.py` lints it with `evals/ste_lint.py` and shows the model each hit with its line number, up to 12 hits. After an `Edit`, it shows only the hits on the lines that the edit wrote, and a sentence hit whose sentence wraps onto those lines. When it cannot place the new text, it shows every hit. The hook exits with code 2 so that the model sees the hits. Claude Code labels this exit code as a "hook blocking error", but the tool already ran.
-- `Stop`: the same script reads the last reply and adds a system message when the reply has an em-dash, bold, a filler opener or closer, or a slop word.
+- `PostToolUse` on `Write` and `Edit`: when the file is Markdown, `src/hooks/lint_hook.py` lints it with `evals/ste_lint.py` and shows the model each hit with its line number, up to 12 hits. After an `Edit`, it shows only the hits on the lines that the edit wrote, and a sentence hit whose sentence wraps onto those lines. When it cannot place the new text, it shows every hit. The hook passes the hits to the model as `additionalContext` and exits with code 0, so Claude Code shows no error to the user.
+- `Stop`: the same script reads the last reply. When the reply has an em-dash, bold, a filler opener or closer, or a slop word, it saves those problems for the session in the plugin data dir (`CLAUDE_PLUGIN_DATA`). If that variable is not set, it uses `~/.cache/simple-english`. It does not use the shared temp dir, follow a symlink, or use a folder that another user owns or can write. A clean reply deletes the saved problems.
+- `UserPromptSubmit`: when the user sends the next prompt, the script passes the saved problems to the model as `additionalContext` and deletes them. So the model hears about a reply one turn late.
 
 Codex runs only the `SessionStart` hook. Test the checks with `python3 src/hooks/test_lint_hook.py`.
 
