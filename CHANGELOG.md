@@ -104,6 +104,9 @@ Each entry names the version, the date, and the measured effect where one exists
   for a possibility.
 - Fixed, 2026-12-06: the word-list linter in `tools/ste-dictionary/` keeps
   the y in words such as "delays" and "keys" (PR #56 by kevin9327).
+- Fixed, 2026-12-14: the linter counts a contraction written with a
+  typographic apostrophe (U+2019), such as "shouldn’t", the same as one
+  with a straight apostrophe (PR #67 by fcy222fcy, part of #46).
 - Added: the 13 eval cases from release-2.2.0, with the hedge grader limited
   to should and would, and `evals/score_fidelity.py`.
 - Tested: `claude plugin eval` on claude-sonnet-5-5 with an Opus 5.5 judge,
