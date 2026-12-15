@@ -6,8 +6,11 @@ Each entry names the version, the date, and the measured effect where one exists
 
 - Changed: the Stop hook no longer shows its reply check to the user as a
   system message. It saves the problems with the last reply (em-dash, bold,
-  slop word, filler opener or closer) for the session in the temp dir. When
-  the user sends the next prompt, a new UserPromptSubmit hook passes them to
+  slop word, filler opener or closer) for the session. The file goes in the
+  plugin data dir (`CLAUDE_PLUGIN_DATA`). If that variable is not set, the
+  file goes in `~/.cache/simple-english`. The hook does not follow symlinks,
+  and it skips a folder that another user owns or can write. When the user
+  sends the next prompt, a new UserPromptSubmit hook passes the problems to
   the model as `additionalContext` and deletes them. So the model hears about
   a reply one turn late, and the user sees nothing. A clean reply deletes
   saved problems. Stop `additionalContext` was not used, because Claude Code
