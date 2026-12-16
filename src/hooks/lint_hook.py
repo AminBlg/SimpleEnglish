@@ -85,9 +85,27 @@ def variants(path):
     return {pathlib.Path(os.path.normpath(path)), path.resolve()}
 
 
-def excluded(target):
+def transcript_config_dir(transcript):
+    """The config directory that holds a transcript at <config>/projects/<project>/<session>.jsonl, or None.
+
+    Claude Code removes CLAUDE_CONFIG_DIR from hook processes when
+    CLAUDE_CODE_SUBPROCESS_ENV_SCRUB is set (#66), but the hook input still
+    carries transcript_path.
+    """
+    if not isinstance(transcript, str) or not transcript:
+        return None
+    path = absolute(transcript)
+    if path.suffix != ".jsonl" or path.parent.parent.name != "projects":
+        return None
+    return path.parent.parent.parent
+
+
+def excluded(target, transcript=None):
     """True for agent-internal Markdown and for the paths the user excludes."""
     config_dirs = variants(absolute(os.environ.get("CLAUDE_CONFIG_DIR") or f"~/{CLAUDE_DIR}"))
+    from_transcript = transcript_config_dir(transcript)
+    if from_transcript is not None:
+        config_dirs |= variants(from_transcript)
     raw = os.environ.get("SIMPLE_ENGLISH_LINT_EXCLUDE", "").split(os.pathsep)
     patterns = [os.path.expanduser(p) for p in raw if p]
     for form in variants(target):
@@ -191,7 +209,7 @@ def post_tool_use(event):
     if not path.endswith(".md"):
         return 0
     target = absolute(path, event.get("cwd"))
-    if excluded(target):
+    if excluded(target, event.get("transcript_path")):
         return 0
     lint = load_linter()
     if lint is None:
