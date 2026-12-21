@@ -159,10 +159,15 @@ def strip_code(text):
     return text
 
 
+# Quotes, brackets and a tag end may stand between the end mark of a sentence and
+# the space after it. A lowercase word after them continues the sentence, as in
+# "the tools (grep, sed, etc.) and". A blank line before that word still splits.
+CLOSING_MARKS = r"""(?:["')\]>]+(?!\s[a-z]))?"""
+
 # Sentence bounds for the script check: the split of sentences() without the
 # colon, plus the CJK full stops, which take no space after them. A colon often
 # ends a label such as "- 2026-09-15 — #12:", which has no letters to judge.
-SEGMENT_BREAK = re.compile(r"(\n|(?<=[.!?])[ \t]+|(?<=[。！？]))")
+SEGMENT_BREAK = re.compile(rf"(\n|(?<=[.!?]){CLOSING_MARKS}[ \t]+|(?<=[。！？]))")
 PLACEHOLDER = re.compile(r"\b(CODESPAN|URL)\b")
 
 
@@ -192,7 +197,7 @@ def skip_non_latin(body):
 def sentences(text):
     # Append ". " to each item so items become their own sentence units instead of merging.
     text = re.sub(r"^\s*([-*]|\d+\.)\s+(.*?)([.!?:])?\s*$", lambda m: m.group(2) + (m.group(3) or ".") + " ", text, flags=re.M)
-    parts = re.split(r"(?<=[.!?:])\s+", text)
+    parts = re.split(rf"(?<=[.!?:]){CLOSING_MARKS}\s+", text)
     return [p.strip() for p in parts if len(p.strip().split()) >= 2]
 
 
@@ -449,6 +454,16 @@ def self_test():
     cell = lint("| Column | Value |\n|---|---|\n| You should restart it | ok |\n", "descriptive")["violations"]
     assert cell["banned_modal"] == 1 and cell["sentence_over_limit"] == 0, cell
     assert sentences("- Loosen the bolts.\n- Then go on") == ["Loosen the bolts.", "Then go on."]
+    tag = '<img src="demo.svg" alt="A laptop and a display at the same brightness.">'
+    download = (tag + "\n\nYou can also download the app from the latest release page "
+                "and then drag the app into the Applications folder.")
+    result = lint(download, "descriptive")
+    assert result["violations_total"] == 0, result
+    assert lint_detail(download, "descriptive") == []
+    assert sentences('He said "stop now." Then go on.') == ['He said "stop now.', "Then go on."]
+    assert sentences("Wait (it broke.) Then go on.") == ["Wait (it broke.", "Then go on."]
+    tools = "Use the tools (grep, sed, etc.) and then restart the server."
+    assert sentences(tools) == [tools]
     assert "visible_total" in reader_check("Yes.") and "violations_total" in lint("Yes.", "descriptive")
     # Table rows and list items must not produce false sentence_over_limit hits.
     assert lint(TABLE_FIXTURE, "descriptive")["violations"]["sentence_over_limit"] == 0, \
@@ -480,6 +495,8 @@ def self_test():
     assert slop["skipped_sentences"] == 0 and clean["skipped_sentences"] == 0, (slop, clean)
     korean = lint(KOREAN_FIXTURE, "descriptive")
     assert korean["violations_total"] == 0 and korean["skipped_sentences"] == 2, korean
+    quoted = lint('그는 "백업 작업은 매일 새벽에 돌고 결과는 저장소에 남는다." You should restart it.', "descriptive")
+    assert quoted["skipped_sentences"] == 1 and quoted["violations"]["banned_modal"] == 1, quoted
     mixed = lint(MIXED_SCRIPT_FIXTURE, "descriptive")
     assert mixed["skipped_sentences"] == 4, mixed
     assert {k: v for k, v in mixed["violations"].items() if v} == {"banned_modal": 1, "semicolon": 1}, mixed
@@ -488,6 +505,7 @@ def self_test():
     # Line numbers stay right after a fence, a table, a heading and a list item (issue #46).
     def where(t):
         return [(h["category"], h["line"]) for h in lint_detail(t, "descriptive")]
+    assert where(tag + "\n\nRestart it if it fails.") == [("trailing_condition", 3)]
     assert where("# H\n\n```py\nx=1\ny=2\n```\n\nYou should restart.\n") == [("banned_modal", 8)]
     assert where("# Results\n\n\n| Step | Result |\n|---|---|\n| Build | Pass |\n\nThe build leverages the cache.\n") == [("slop_word", 8)]
     assert where("#\nYou should restart.\n") == [("banned_modal", 2)]
