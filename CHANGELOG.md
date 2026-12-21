@@ -4,6 +4,11 @@ Each entry names the version, the date, and the measured effect where one exists
 
 ## 3.0.2, 2026-12-21
 
+- Fixed: when `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` is set, Claude Code
+  removes `CLAUDE_CONFIG_DIR` from hook processes, so the PostToolUse file
+  check linted memory files in a config directory other than `~/.claude`.
+  The check now also takes the config directory from `transcript_path` in
+  the hook input (#66, #70, by pszypowicz).
 - Changed: the Claude Code plugin no longer has a SessionStart hook (#71).
   Its output style carries the same rule text, and Claude Code puts the
   output style in the system prompt, so the hook loaded the rules a second
