@@ -116,6 +116,25 @@ def test_post_tool_use_skips_the_claude_config_dir():
         assert lint(post(path)), "a memory file outside any config dir still lints"
         assert not lint(post(path), env={"CLAUDE_CONFIG_DIR": d})
 
+def test_post_tool_use_takes_the_config_dir_from_the_transcript_path():
+    """Issue #66: the env scrub removes CLAUDE_CONFIG_DIR from the hook process."""
+    with tempfile.TemporaryDirectory() as d:
+        config = pathlib.Path(d, "config")
+        note = config / "projects" / "demo" / "memory" / "note.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("One fact; another fact.\n", encoding="utf-8")
+        transcript = str(config / "projects" / "demo" / "session.jsonl")
+        assert not lint(post(str(note)), env={"CLAUDE_CONFIG_DIR": str(config)})
+        assert lint(post(str(note)), env={"CLAUDE_CONFIG_DIR": ""}), "without the variable or a transcript the file lints"
+        assert not lint(post(str(note), transcript_path=transcript), env={"CLAUDE_CONFIG_DIR": ""})
+
+def test_post_tool_use_ignores_a_transcript_path_outside_a_projects_dir():
+    with tempfile.TemporaryDirectory() as d:
+        path = write_slop(pathlib.Path(d, "sessions", "demo"))
+        for transcript in (str(pathlib.Path(d, "sessions", "demo", "session.jsonl")),
+                           str(pathlib.Path(d, "projects", "demo", "notes.md")), 42):
+            assert lint(post(path, transcript_path=transcript), env={"CLAUDE_CONFIG_DIR": ""}), transcript
+
 def test_post_tool_use_skips_a_dot_claude_directory():
     with tempfile.TemporaryDirectory() as d:
         assert not lint(post(write_slop(pathlib.Path(d, ".claude", "agent-memory", "reviewer"), "MEMORY.md")))

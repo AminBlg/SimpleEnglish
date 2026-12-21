@@ -58,7 +58,7 @@ Codex runs only the `SessionStart` hook. Test the checks with `python3 src/hooks
 
 The writing rules cover the documents that you write for a reader. They do not cover the files that the agent keeps for itself, such as memory files. A summary of the violations in such a file only spends tokens. The `PostToolUse` check therefore skips three groups of paths:
 
-- Every path under the Claude configuration directory. The check reads `CLAUDE_CONFIG_DIR` and falls back to `~/.claude`.
+- Every path under the Claude configuration directory. The check reads `CLAUDE_CONFIG_DIR` and falls back to `~/.claude`. When `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` is set, Claude Code removes `CLAUDE_CONFIG_DIR` from the hook environment. The check therefore also takes the directory from `transcript_path` in the hook input.
 - Every path with a `.claude` directory component, for example `my-project/.claude/agent-memory/reviewer/MEMORY.md`. A skill or a command that you write under `.claude/` is also skipped.
 - Every path that matches a glob in `SIMPLE_ENGLISH_LINT_EXCLUDE`.
 
