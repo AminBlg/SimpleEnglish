@@ -17,7 +17,7 @@ argument-hint: "[lite|full|ultra|strict]"
 license: MIT
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
-  version: "3.0.1"
+  version: "3.0.2"
   standard: ASD-STE100 Issue 9 (2025-01-15)
 ---
 
@@ -75,7 +75,7 @@ Every chat reply, in every mode, follows these rules:
 6. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
 
 Before: The failure stems from control-plane leader election during pod churn — nothing to worry about!
-After: The pods restarted and the queue lost its leader for a short time. It recovered without help. You do not have to do anything.
+After: The failure came from a leader election in the control plane while pods were starting and stopping. There is nothing to worry about.
 
 ## Self-Check Before You Deliver
 

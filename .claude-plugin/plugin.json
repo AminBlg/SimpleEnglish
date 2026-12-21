@@ -2,7 +2,7 @@
   "name": "simple-english",
   "displayName": "Simple English",
   "description": "Write plain, layman-readable English with the discipline of ASD-STE100 Simplified Technical English: short sentences, one word one meaning, active voice, condition before command, terms defined at first use.",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "author": {
     "name": "AminBlg"
   },
@@ -16,18 +16,6 @@
     "asd-ste100"
   ],
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/src/hooks/simple-english-activate.js\"",
-            "timeout": 5,
-            "statusMessage": "Loading Simple English..."
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit",

@@ -6,6 +6,8 @@ The writer cannot be that reader, because the writer knows the source and the se
 
 No step here asks a model which version is better written. Models are poor judges of that.
 
+The commands below name each script as `scripts/NAME.py`. Run them from the folder that holds `SKILL.md`, because the path starts there.
+
 ## Steps
 
 1. Write the draft with the full level.
@@ -21,7 +23,7 @@ No step here asks a model which version is better written. Models are poor judge
 
 End with one line for the user: how many questions the reader missed, how many sentences you repaired, and how many items you dropped in step 6.
 
-A normal run costs three agent calls, and two rounds cost five.
+A rewrite of a draft with 400 words or fewer costs three agent calls: two for steps 3 and 4, and one for step 9. A second round adds two more. A new text has no step 9, so it costs two calls, or four with a second round. A longer draft costs two calls for each section in each round.
 
 ## If the tool has no fresh agents
 

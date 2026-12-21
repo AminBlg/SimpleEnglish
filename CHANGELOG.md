@@ -2,6 +2,42 @@
 
 Each entry names the version, the date, and the measured effect where one exists.
 
+## 3.0.2, 2026-12-21
+
+- Fixed: when `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` is set, Claude Code
+  removes `CLAUDE_CONFIG_DIR` from hook processes, so the PostToolUse file
+  check linted memory files in a config directory other than `~/.claude`.
+  The check now also takes the config directory from `transcript_path` in
+  the hook input (#66, #70, by pszypowicz).
+- Changed: the Claude Code plugin no longer has a SessionStart hook (#71).
+  Its output style carries the same rule text, and Claude Code puts the
+  output style in the system prompt, so the hook loaded the rules a second
+  time. To get the rules in Claude Code, select the output style
+  `simple-english:simple-english`. The Codex plugin keeps its hook, because
+  Codex has no output style.
+- Fixed: `scripts/samples.py` paced any host that ended in `archive.org`,
+  for example `evilarchive.org`. It now paces `archive.org` and its
+  subdomains only (#69).
+- Fixed: the Enron source in `scripts/samples.py` decompressed the same
+  download twice and failed with `Error -3 while decompressing data`, so the
+  `email` type had only one source left (#69). A test that serves a
+  `.tar.gz` file with one email now covers it.
+- Fixed: `scripts/samples.py` treated a folder as a finished cache when
+  `profile.json` was cut off, for example after a stopped run. It now reads
+  `sources.json` and `profile.json`. If either one does not parse, it
+  fetches again (#69).
+- Fixed: the "After" example in `SKILL.md` added a queue and a recovery that
+  the "Before" text does not state. Rule 3.6 in `references/rule-catalog.md`
+  told the writer to add "we (your company)" as an actor. It now says to use
+  the actor that the source names. If the source names none, the passive
+  stays (#69).
+- Fixed: `references/level-ultra.md` gave one cost for a run. It now gives the
+  agent calls for a rewrite, for a new text, and for a draft with several
+  sections (#69).
+- Fixed: `references/level-full.md` and `references/level-ultra.md` gave
+  `python3 scripts/...` commands without saying where to run them. Both now
+  say to run them from the folder that holds `SKILL.md` (#69).
+
 ## 3.0.1, 2026-12-15
 
 - Changed: the Stop hook no longer shows its reply check to the user as a

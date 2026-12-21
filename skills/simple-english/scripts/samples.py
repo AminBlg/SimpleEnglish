@@ -92,7 +92,7 @@ class Fetcher:
         if self.used >= self.budget:
             raise Stop("request budget of %d used" % self.budget)
         host = urllib.parse.urlparse(url).netloc
-        if host.endswith("archive.org"):
+        if host == "archive.org" or host.endswith(".archive.org"):
             wait = ARCHIVE_GAP - (time.monotonic() - self.last_archive)
             if wait > 0:
                 self.sleep(wait)
@@ -499,8 +499,8 @@ def cand_lore_atom(c, f, opts):
 
 
 def cand_enron(c, f, opts):
-    raw = f.get(c["url"], headers={"Range": "bytes=0-%d" % c["bytes"]}, max_bytes=c["bytes"] + 10)
-    data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(raw)
+    # Fetcher.get already unzips a gzip body, so the bytes are the tar stream.
+    data = f.get(c["url"], headers={"Range": "bytes=0-%d" % c["bytes"]}, max_bytes=c["bytes"] + 10)
     out = []
     try:
         tar = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
@@ -645,7 +645,16 @@ def write_cache(dirpath, chosen):
 
 
 def cached(dirpath):
-    return all(os.path.isfile(os.path.join(dirpath, n)) for n in ("sources.json", "profile.json", "sample-1.txt"))
+    """True when the folder holds a whole cache. A run that stopped while it wrote leaves a cut-off JSON file."""
+    if not os.path.isfile(os.path.join(dirpath, "sample-1.txt")):
+        return False
+    try:
+        for name in ("sources.json", "profile.json"):
+            with open(os.path.join(dirpath, name), encoding="utf-8") as fh:
+                json.load(fh)
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def cmd_list(table):
