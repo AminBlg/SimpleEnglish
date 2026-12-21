@@ -75,7 +75,7 @@ Every chat reply, in every mode, follows these rules:
 6. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
 
 Before: The failure stems from control-plane leader election during pod churn — nothing to worry about!
-After: The pods restarted and the queue lost its leader for a short time. It recovered without help. You do not have to do anything.
+After: The failure came from a leader election in the control plane while pods were starting and stopping. You do not have to do anything.
 
 ## Self-Check Before You Deliver
 

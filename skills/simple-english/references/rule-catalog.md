@@ -45,7 +45,7 @@ After: the timeout value for the connection pool
 | 3.3 | Use the past participle only as an adjective ("the cached response"). |
 | 3.4 | No auxiliary verbs for complex constructions. No present perfect, no "is to be installed". |
 | 3.5 | Use an "-ing" form only as a technical noun or inside one ("logging", "the mounting bracket"), never as a verb. |
-| 3.6 | Active voice. In descriptive text, passive is legal only when the agent is unknown. To repair an agentless passive, use "you" (the reader) or "we" (your company): "Indexes are not used on this table" → "We do not use indexes on this table." |
+| 3.6 | Active voice. In descriptive text, passive is legal only when the agent is unknown. If the source names the agent, make it the subject ("The file is read by the parser" becomes "The parser reads the file"). If the source names none, keep the passive and add no actor ("Indexes are not used on this table" stays). |
 | 3.7 | Describe an action with a verb, not a noun ("compress the file", not "perform compression of the file"). |
 
 Approved modals: can, will, must. "Could" is approved only as the past form of "can" ("the pump could not start"). Banned: should, would, may, might, and "could" for a possibility. The modal ladder at the end of this file gives the replacement for each banned modal.

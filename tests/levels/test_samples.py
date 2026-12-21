@@ -1,7 +1,9 @@
+import gzip
 import io
 import json
 import os
 import sys
+import tarfile
 import tempfile
 import unittest
 import urllib.error
@@ -228,6 +230,47 @@ class Gather(unittest.TestCase):
         b = {"text": "gardening tomatoes watering compost soil", "url": "b"}
         self.assertEqual(S.choose([a, b], "kubernetes cluster pods", 1)[0]["url"], "b")
         self.assertEqual(S.choose([a, b], "", 1)[0]["url"], "a")
+
+
+class Issue69(unittest.TestCase):
+    """The faults that issue #69 reported for 3.0.1."""
+
+    def paced_sleeps(self, host):
+        sleeps = []
+        f = S.Fetcher(opener=fake_opener({host: "x"}), sleep=sleeps.append)
+        f.get("https://%s/a" % host)
+        f.get("https://%s/b" % host)
+        return sleeps
+
+    def test_archive_pacing_covers_archive_org_and_its_subdomains_only(self):
+        self.assertTrue(self.paced_sleeps("web.archive.org"), "a subdomain of archive.org is paced")
+        self.assertTrue(self.paced_sleeps("archive.org"), "archive.org itself is paced")
+        self.assertEqual(self.paced_sleeps("evilarchive.org"), [], "a host that only ends in the same letters is not paced")
+
+    def test_enron_tarball_gives_a_sample(self):
+        mail = ("Date: Mon, 5 Mar 2001 10:00:00 -0800\nFrom: a@example.test\n\n"
+                + "\n\n".join(paragraphs(12, "mail"))).encode()
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as tar:
+            info = tarfile.TarInfo("maildir/x/inbox/1.")
+            info.size = len(mail)
+            tar.addfile(info, io.BytesIO(mail))
+        blob = gzip.compress(raw.getvalue())
+        f = S.Fetcher(opener=fake_opener({"enron.tar.gz": blob}), sleep=lambda s: None)
+        cand = {"id": "e", "kind": "enron_range", "url": "https://example.test/enron.tar.gz", "bytes": len(blob)}
+        kept = S.gather({"candidates": [cand]}, f, 3)
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["proof_kind"], "message-date-header")
+
+    def test_a_cut_off_cache_is_not_a_cache_hit(self):
+        with tempfile.TemporaryDirectory(dir=FIXTURES) as d:
+            for name, text in (("sources.json", "{}"), ("sample-1.txt", "x\n"), ("profile.json", '{"samples": [')):
+                with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            self.assertFalse(S.cached(d), "profile.json stops in the middle of a value")
+            with open(os.path.join(d, "profile.json"), "w", encoding="utf-8") as fh:
+                fh.write("{}")
+            self.assertTrue(S.cached(d))
 
 
 class Cli(unittest.TestCase):
