@@ -6,6 +6,8 @@ The writer cannot be that reader, because the writer knows the source and the se
 
 No step here asks a model which version is better written. Models are poor judges of that.
 
+The commands below name each script as `scripts/NAME.py`. Run them from the folder that holds `SKILL.md`, because the path starts there.
+
 ## Steps
 
 1. Write the draft with the full level.

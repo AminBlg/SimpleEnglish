@@ -29,6 +29,9 @@ Each entry names the version, the date, and the measured effect where one exists
 - Fixed: `references/level-ultra.md` gave one cost for a run. It now gives the
   agent calls for a rewrite, for a new text, and for a draft with several
   sections (#69).
+- Fixed: `references/level-full.md` and `references/level-ultra.md` gave
+  `python3 scripts/...` commands without saying where to run them. Both now
+  say to run them from the folder that holds `SKILL.md` (#69).
 
 ## 3.0.1, 2026-12-15
 

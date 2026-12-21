@@ -4,6 +4,8 @@ Use this level for a document, not for a short chat reply. It contains the lite 
 
 The scripts count and compare. They do not write. You write the text.
 
+The commands below name each script as `scripts/NAME.py`. Run them from the folder that holds `SKILL.md`, because the path starts there.
+
 ## Steps
 
 1. Name the type of text from the request, for example blog post, README, release notes, postmortem, how-to guide, announcement, email, essay, or news.
