@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills"></a>
-  <a href="skills/simple-english/SKILL.md"><img src="https://img.shields.io/badge/version-3.0.1-blue?style=flat" alt="version 3.0.1"></a>
+  <a href="skills/simple-english/SKILL.md"><img src="https://img.shields.io/badge/version-3.0.2-blue?style=flat" alt="version 3.0.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat" alt="MIT"></a>
   <a href="https://github.com/AminBlg/SimpleEnglish/stargazers"><img src="https://img.shields.io/github/stars/AminBlg/SimpleEnglish?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
 </p>
@@ -67,13 +67,13 @@ npx skills add AminBlg/SimpleEnglish
 
 This installs the skill only. It does not install the session hook or the output style, so the setting `outputStyle: simple-english:simple-english` does nothing without the plugin.
 
-Claude Code plugin, with the session hook and the output style:
+Claude Code plugin, with the output style and the writing checks:
 
 ```bash
 claude plugin marketplace add AminBlg/SimpleEnglish && claude plugin install simple-english@simple-english
 ```
 
-To turn on the output style, select `simple-english:simple-english` with `/config` under Output style, or put `{"outputStyle": "simple-english:simple-english"}` in `~/.claude/settings.json`. The short name does not resolve.
+The output style is what loads the rules in Claude Code, so turn it on. Select `simple-english:simple-english` with `/config` under Output style, or put `{"outputStyle": "simple-english:simple-english"}` in `~/.claude/settings.json`. The short name does not resolve.
 
 Codex plugin, with the session hook:
 

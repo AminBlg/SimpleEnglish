@@ -1,8 +1,10 @@
 # Simple English hooks
 
-The Claude Code and Codex plugins include a `SessionStart` hook. The hook loads the Simple English writing rules when a session starts, resumes, clears, or compacts. You do not need to name the skill.
+The Codex plugin includes a `SessionStart` hook. The hook loads the Simple English writing rules when a session starts, resumes, clears, or compacts. You do not need to name the skill.
 
-The hook needs Node.js. Both plugins run `src/hooks/simple-english-activate.js` with the `node` command.
+The hook needs Node.js. The plugin runs `src/hooks/simple-english-activate.js` with the `node` command.
+
+The Claude Code plugin has no `SessionStart` hook. Its output style, `output-styles/simple-english.md`, carries the same rules, and Claude Code puts the output style in the system prompt. A hook there loads the same text a second time (#71). To get the rules in Claude Code, select the output style: see the install section of the main README.
 
 ## Install
 
@@ -30,10 +32,9 @@ Codex applies its own cap to hook context. The `additionalContextLimit: 0` setti
 
 If the hook cannot read the prompt file, it tries the next location. If every location fails, it prints a short fallback rule set and exits 0. The session still starts.
 
-## Where each harness loads the hook
+## Where Codex loads the hook
 
-- Claude Code: the `hooks` field in `.claude-plugin/plugin.json`.
-- Codex: `.codex-plugin/hooks.json`, named by the `hooks` field in `.codex-plugin/plugin.json`. The marketplace catalog is `.agents/plugins/marketplace.json`.
+Codex reads `.codex-plugin/hooks.json`, which the `hooks` field in `.codex-plugin/plugin.json` names. The marketplace catalog is `.agents/plugins/marketplace.json`.
 
 ## Test
 
