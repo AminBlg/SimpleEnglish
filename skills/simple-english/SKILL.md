@@ -17,7 +17,7 @@ argument-hint: "[lite|full|ultra|strict]"
 license: MIT
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
-  version: "3.0.2"
+  version: "3.0.3"
   standard: ASD-STE100 Issue 9 (2025-01-15)
 ---
 

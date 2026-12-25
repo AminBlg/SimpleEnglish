@@ -2,6 +2,19 @@
 
 Each entry names the version, the date, and the measured effect where one exists.
 
+## 3.0.3, 2026-12-25
+
+- Fixed: the linter in `evals/ste_lint.py` did not end a sentence at a
+  period that a closing quote, bracket or tag end follows, as in
+  `alt="A laptop and a display.">`. The text after it joined that sentence,
+  so a short sentence and the next paragraph were reported as one long
+  sentence. If no lowercase word follows the closing mark, the sentence now
+  ends there. The PostToolUse hook uses the same linter (#73, #74, by
+  pszypowicz). The fix has two limits. A sentence can start with a lowercase
+  name such as `iOS`. If the sentence before it ends in a closing mark and
+  no blank line separates them, the two still join. Two spaces after
+  `etc.)` still end a sentence there.
+
 ## 3.0.2, 2026-12-21
 
 - Fixed: when `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` is set, Claude Code
